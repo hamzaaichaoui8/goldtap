@@ -164,14 +164,14 @@
 
         if (FAILED_RE.test(text)) {
             /* Deferred: the engine often logs an error line and still finishes.
-               Only report failure if nothing better arrives within 3s. */
-            scheduleFail();
+               Shown only if it goes silent afterwards for 5s without a success. */
+            noteFailure();
         }
 
         if (state !== 'run') return;
         for (var i = 0; i < STEPS.length; i++) {
             if (STEPS[i].re.test(text)) {
-                cancelFail();
+                clearFail();
                 stage(STEPS[i].pct, STEPS[i].cmd, STEPS[i].text);
                 return;
             }
@@ -179,16 +179,28 @@
     }
 
     var failTimer = null;
+    var failPending = false;
 
-    function scheduleFail() {
-        if (failTimer || state === 'done') return;
+    /* Any new engine output postpones the verdict: a running exploit is not a failure. */
+    function armFail() {
+        if (failTimer) {
+            window.clearTimeout(failTimer);
+            failTimer = null;
+        }
+        if (!failPending || state !== 'run') return;
         failTimer = window.setTimeout(function () {
             failTimer = null;
             if (state === 'run') fail();
-        }, 3000);
+        }, 5000);
     }
 
-    function cancelFail() {
+    function noteFailure() {
+        failPending = true;
+        armFail();
+    }
+
+    function clearFail() {
+        failPending = false;
         if (failTimer) {
             window.clearTimeout(failTimer);
             failTimer = null;
@@ -208,6 +220,7 @@
             text += (conEl.childNodes[i].textContent || '') + '\n';
         }
         seenNodes = count;
+        armFail();
         onLog(text);
     }
 
@@ -237,7 +250,7 @@
     function start() {
         if (started || state === 'done' || !running) return;
         started = true;
-        cancelFail();
+        clearFail();
         allowManualReRun = false;
         stopCountdown();
         if (el.retry) el.retry.className = 'again hidden';
@@ -256,7 +269,7 @@
 
     function lockActivated(isReEntry) {
         stopCountdown();
-        cancelFail();
+        clearFail();
         started = true;
         target = 100;
         shown = 100;
