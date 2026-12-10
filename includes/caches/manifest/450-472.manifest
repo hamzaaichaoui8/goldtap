@@ -1,9 +1,8 @@
 CACHE MANIFEST
-# v2.7
+# v2.9
 # Generated on 2026-11-21
 
 CACHE:
-../../../
 ../../../index.html
 ../../../exploit.html
 ../../../includes/assets/icons/cat-paw-btns.svg
@@ -45,11 +44,6 @@ CACHE:
 ../../../includes/js/languages/vi-vn.js
 ../../../includes/js/languages/idn.js
 ../../../includes/js/deliverPayload.js
-../../../includes/payloads/Legacy/ps4-disable-updates-legacy.bin
-../../../includes/payloads/Legacy/ps4-enable-browser-legacy.bin
-../../../includes/payloads/Legacy/ps4-ftp-legacy.bin
-../../../includes/payloads/HEN/PS4HEN-474.bin
-../../../includes/payloads/HEN/PS4HEN-455.bin
 ../../../src/bpf-double-free/common.js
 ../../../src/bpf-double-free/kernelExploit_bpf_double_free.js
 ../../../src/bpf-double-free/main.js

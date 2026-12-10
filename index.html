@@ -4,42 +4,62 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
-    <title>تفعيل PS4</title>
-    <meta name="theme-color" content="#05070b">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%232f86ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%232f86ff'/%3E%3C/svg%3E">
+    <title>GoldTap — تفعيل PS4</title>
+    <meta name="theme-color" content="#06070a">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23f2c14e' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23f2c14e'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="./includes/css/activator.css">
+    <script>
+        /* Fast path: if the console has no cache yet, jump to the cache page
+           before a single byte of the exploit engine is requested. */
+        (function () {
+            if (navigator.userAgent.indexOf('PlayStation 4') === -1) return;
+            if (/[?&]test=1/.test(window.location.search)) return;
+            var cache = window.applicationCache;
+            if (!cache || cache.status === 0 /* UNCACHED */) {
+                window.location.replace('./cache.html');
+            }
+        })();
+    </script>
 </head>
 
 <body class="state-boot">
-    <header class="bar"><span id="fwMeta">—</span><span id="chainMeta">—</span></header>
+    <div class="screen">
+        <div class="screen-in">
 
-    <div class="stage">
-        <div class="stage-in">
-            <div class="wrap">
-                <div class="gauge" id="gauge" role="button" tabindex="0" aria-label="تفعيل">
-                    <svg class="ticks" id="ticks" viewBox="0 0 340 340" aria-hidden="true"></svg>
-                    <svg class="ring" viewBox="0 0 340 340" aria-hidden="true">
-                        <circle class="track" cx="170" cy="170" r="132"></circle>
-                        <circle class="arc" id="arc" cx="170" cy="170" r="132"></circle>
-                    </svg>
-                    <div class="face">
-                        <div class="face-in">
-                            <div class="num"><span id="pct">0</span><span class="sig">%</span></div>
-                            <div class="cap" id="label" aria-live="polite">جاهز</div>
-                        </div>
+            <div class="brand">
+                <div class="brand-mark">GOLD<b>TAP</b></div>
+                <div class="brand-rule"></div>
+                <div class="brand-sub">تفعيل أوتوماتيكي</div>
+            </div>
+
+            <div class="dial" id="gauge" role="button" tabindex="0" aria-label="تفعيل">
+                <div class="dial-glow"></div>
+                <svg class="rings" viewBox="0 0 400 400" aria-hidden="true">
+                    <circle class="orbit" cx="200" cy="200" r="196"></circle>
+                    <g class="ticks" id="ticks"></g>
+                    <circle class="track" cx="200" cy="200" r="166"></circle>
+                    <circle class="arc-glow" id="arcGlow" cx="200" cy="200" r="166" transform="rotate(-90 200 200)"></circle>
+                    <circle class="arc" id="arc" cx="200" cy="200" r="166" transform="rotate(-90 200 200)"></circle>
+                </svg>
+                <div class="readout">
+                    <div class="readout-in">
+                        <div class="pct"><span id="pct">0</span><i>%</i></div>
+                        <div class="stage" id="label" aria-live="polite">جاهز</div>
                     </div>
                 </div>
             </div>
 
-            <ol class="steps" id="steps">
+            <ol class="flow" id="steps">
                 <li data-step="cache"><i></i><span>الكاش</span></li>
                 <li data-step="exploit"><i></i><span>الاستغلال</span></li>
                 <li data-step="hen"><i></i><span>GoldHEN</span></li>
             </ol>
+
+            <button class="again hidden" id="retry" type="button">إعادة المحاولة</button>
+
+            <div class="foot hidden" id="foot"><span id="fwMeta"></span></div>
         </div>
     </div>
-
-    <button class="again hidden" id="retry" type="button">إعادة</button>
 
     <!-- Engine log target: kept in the DOM, never rendered. -->
     <div id="DebugConsole" class="hidden"><pre id="console"></pre></div>

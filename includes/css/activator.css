@@ -1,19 +1,24 @@
-/* Activation screen — single-purpose console UI.
-   Block/table layout only (no grid, no flex, no CSS vars) so it also renders on
-   the old WebKit inside the PS4 browser. */
+/* GoldTap activation screen.
+   Console-specific: block/table layout only (no grid, no css vars, no flex)
+   because the PS4 browser runs an old WebKit. */
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0, 0, 0, 0); }
 
 html, body {
     height: 100%;
     margin: 0;
+    padding: 0;
 }
 
 body {
-    background: #05070b;
-    background: -webkit-radial-gradient(50% 38%, circle, #0b1424 0%, #05070b 62%);
-    background: radial-gradient(circle at 50% 38%, #0b1424 0%, #05070b 62%);
-    color: #f2f6fc;
+    background-color: #06070a;
+    background-image:
+        -webkit-radial-gradient(50% 46%, circle, rgba(120, 86, 22, 0.18) 0%, rgba(6, 7, 10, 0) 58%),
+        -webkit-radial-gradient(50% 50%, circle, #0a0b10 0%, #06070a 70%);
+    background-image:
+        radial-gradient(circle at 50% 46%, rgba(120, 86, 22, 0.18) 0%, rgba(6, 7, 10, 0) 58%),
+        radial-gradient(circle at 50% 50%, #0a0b10 0%, #06070a 70%);
+    color: #f4f1ea;
     font-family: "Segoe UI", "SST Arabic", "Noto Naskh Arabic", Tahoma, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
@@ -22,252 +27,320 @@ body {
 
 .hidden { display: none !important; }
 
-/* ---- Top bar: firmware + chain, diagnostics only ---- */
+/* ---------- Vertical composition ---------- */
 
-.bar {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 54px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.bar span {
-    position: absolute;
-    top: 19px;
-    max-width: 40%;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: 12.5px;
-    font-weight: 400;
-    color: #64748b;
-    unicode-bidi: isolate;
-}
-
-.bar span:first-child { right: 26px; }
-.bar span:last-child  { left: 26px; }
-
-/* ---- Centered composition: gauge + pipeline ---- */
-
-.stage {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
+.screen, .screen-in {
     height: 100%;
-    display: table;
 }
 
-.stage-in {
+.screen { display: table; width: 100%; }
+
+.screen-in {
     display: table-cell;
     vertical-align: middle;
     text-align: center;
-    padding: 72px 16px 44px;
+    padding: 24px 16px;
 }
 
-.wrap {
-    position: relative;
-    display: inline-block;
-    width: 340px;
-    height: 340px;
+/* ---------- Wordmark ---------- */
+
+.brand { margin: 0 0 34px; }
+
+.brand-mark {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 9px;
+    margin-left: 9px;
+    color: #f2c14e;
+    text-transform: uppercase;
 }
 
-.gauge {
+.brand-mark b { color: #f4f1ea; font-weight: 300; }
+
+.brand-rule {
+    width: 34px;
+    height: 1px;
+    margin: 14px auto 12px;
+    background: #f2c14e;
+    opacity: 0.5;
+}
+
+.brand-sub {
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #8b8578;
+}
+
+/* ---------- Dial ---------- */
+
+.dial {
     position: relative;
-    width: 100%;
-    height: 100%;
+    width: 420px;
+    height: 420px;
+    margin: 0 auto;
     cursor: pointer;
     outline: none;
-    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
 }
 
-.ticks, .ring {
+.dial-glow {
+    position: absolute;
+    top: -70px;
+    left: -70px;
+    width: 560px;
+    height: 560px;
+    background: -webkit-radial-gradient(50% 50%, circle, rgba(242, 193, 78, 0.11) 0%, rgba(242, 193, 78, 0) 62%);
+    background: radial-gradient(circle at 50% 50%, rgba(242, 193, 78, 0.11) 0%, rgba(242, 193, 78, 0) 62%);
+}
+
+.rings {
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
+    overflow: visible;
+}
+
+.orbit {
+    fill: none;
+    stroke: rgba(242, 193, 78, 0.16);
+    stroke-width: 1;
+    stroke-dasharray: 2 12;
 }
 
 .ticks line {
-    stroke: rgba(255, 255, 255, 0.12);
-    stroke-width: 1.6;
+    stroke: rgba(255, 255, 255, 0.14);
+    stroke-width: 1.4;
 }
 
-.ticks line.on { stroke: #2f86ff; opacity: 0.5; }
-.ticks line.lead { stroke: #bfe2ff; opacity: 1; }
-
-.ring { -webkit-transform: rotate(-90deg); transform: rotate(-90deg); }
+.ticks line.on { stroke: rgba(242, 193, 78, 0.42); }
+.ticks line.lead { stroke: #ffe6a3; }
 
 .track {
     fill: none;
     stroke: rgba(255, 255, 255, 0.06);
-    stroke-width: 3;
+    stroke-width: 4;
 }
 
-.arc {
+.arc, .arc-glow {
     fill: none;
-    stroke: #2f86ff;
-    stroke-width: 3;
     stroke-linecap: round;
+    stroke-width: 6;
+    stroke-dasharray: 1043.0;
+    stroke-dashoffset: 1043.0;
 }
 
-/* ---- Readout inside the gauge ---- */
+.arc { stroke: #f2c14e; }
 
-.face {
+.arc-glow {
+    stroke: #f2c14e;
+    stroke-width: 18;
+    opacity: 0.16;
+}
+
+/* ---------- Readout ---------- */
+
+.readout, .readout-in { height: 100%; }
+
+.readout {
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
-    height: 100%;
     display: table;
 }
 
-.face-in {
+.readout-in {
     display: table-cell;
     vertical-align: middle;
     text-align: center;
 }
 
-.num {
+.pct {
     direction: ltr;
     unicode-bidi: isolate;
-    font-size: 92px;
-    font-weight: 300;
-    line-height: 0.9;
-    letter-spacing: -0.045em;
+    font-size: 104px;
+    font-weight: 200;
+    line-height: 0.86;
+    letter-spacing: -0.05em;
+    color: #fbf8f1;
     font-variant-numeric: tabular-nums;
     -webkit-font-feature-settings: "tnum" 1;
     font-feature-settings: "tnum" 1;
 }
 
-.sig {
-    font-size: 22px;
-    font-weight: 400;
+.pct i {
+    font-style: normal;
+    font-size: 23px;
+    font-weight: 300;
     letter-spacing: 0;
-    color: #64748b;
-    margin-left: 2px;
+    color: #c9a24a;
+    margin-left: 4px;
 }
 
-.cap {
-    margin-top: 16px;
-    font-size: 17px;
+.stage {
+    margin-top: 18px;
+    font-size: 16px;
     font-weight: 400;
-    color: #94a5ba;
-    min-height: 24px;
+    letter-spacing: 0.4px;
+    color: #cfc7b5;
+    min-height: 22px;
 }
 
-/* ---- Pipeline: the three real stages ---- */
+/* ---------- Pipeline ---------- */
 
-.steps {
-    display: inline-block;
-    margin: 34px auto 0;
+.flow {
+    position: relative;
+    display: table;
+    table-layout: fixed;
+    width: 318px;
+    margin: 40px auto 0;
     padding: 0;
     list-style: none;
-    font-size: 0;
 }
 
-.steps li {
-    display: inline-block;
-    margin: 0 14px;
-    font-size: 13px;
-    color: #4e5f74;
+.flow::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 53px;
+    right: 53px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.09);
 }
 
-.steps i {
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin-left: 7px;
-    border: 1px solid #33445a;
-    border-radius: 50%;
-    vertical-align: middle;
+.flow li {
+    display: table-cell;
+    text-align: center;
+    font-size: 11.5px;
+    letter-spacing: 0.6px;
+    color: #5c5850;
+    padding-top: 26px;
     position: relative;
-    top: -1px;
 }
 
-.steps li span { vertical-align: middle; }
+.flow li i {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 17px;
+    height: 17px;
+    margin-left: -8.5px;
+    border: 1px solid #38352f;
+    border-radius: 50%;
+    background: #0a0b10;
+}
 
-.steps li.now { color: #dce8f7; }
-.steps li.now i { border-color: #2f86ff; background: #2f86ff; }
+.flow li.did { color: #b9b2a2; }
+.flow li.did i { border-color: #f2c14e; background: #f2c14e; }
 
-.steps li.did { color: #7f8fa4; }
-.steps li.did i { border-color: #6f8098; background: #6f8098; }
+.flow li.now { color: #f4f1ea; }
+.flow li.now i {
+    border-color: #f2c14e;
+    background: #0a0b10;
+    box-shadow: 0 0 0 4px rgba(242, 193, 78, 0.14);
+}
 
-/* ---- Retry ---- */
+/* ---------- Foot ---------- */
+
+.foot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 26px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #4d4a44;
+    text-transform: uppercase;
+}
+
+.foot span { unicode-bidi: isolate; }
+
+/* ---------- Retry ---------- */
 
 .again {
-    position: absolute;
-    left: 50%;
-    bottom: 34px;
-    margin-left: -62px;
-    width: 124px;
-    height: 38px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 4px;
+    display: inline-block;
+    margin: 30px auto 0;
+    padding: 0 26px;
+    height: 42px;
+    border: 1px solid rgba(242, 193, 78, 0.45);
+    border-radius: 21px;
     background: transparent;
-    color: #dce8f7;
+    color: #f2c14e;
     font-family: inherit;
-    font-size: 13.5px;
+    font-size: 13px;
+    letter-spacing: 1px;
     cursor: pointer;
 }
 
-.again:hover { border-color: rgba(47, 134, 255, 0.8); }
+.again:hover { background: rgba(242, 193, 78, 0.10); }
 
-/* ---- States ---- */
+/* ---------- States ---------- */
 
-body.state-run .num { color: #f2f6fc; }
-
+body.state-done .pct { color: #ffe6a3; }
+body.state-done .stage { color: #f2c14e; }
 body.state-done .arc,
-body.state-done .ticks line.on,
-body.state-done .ticks line.lead { stroke: #2fd07f; }
-body.state-done .num { color: #2fd07f; }
-body.state-done .cap { color: #6fd8a7; }
-body.state-done .gauge { -webkit-animation: pulse 1.1s ease-out 1; animation: pulse 1.1s ease-out 1; }
+body.state-done .arc-glow { stroke: #ffe6a3; }
+body.state-done .ticks line.on { stroke: #ffd77a; }
+body.state-done .ticks line.lead { stroke: #fff3cf; }
+body.state-done .dial { -webkit-animation: pop 0.9s ease-out 1; animation: pop 0.9s ease-out 1; }
 
-body.state-error .arc { stroke: #ff5a6e; }
-body.state-error .ticks line.on,
-body.state-error .ticks line.lead { stroke: #ff5a6e; }
-body.state-error .num { color: #ff5a6e; }
-body.state-error .cap { color: #f2a0ab; }
+body.state-error .pct { color: #ff8f7a; }
+body.state-error .stage { color: #e0a294; }
+body.state-error .arc { stroke: #ff6f5a; }
+body.state-error .arc-glow { stroke: #ff6f5a; }
+body.state-error .ticks line.on { stroke: rgba(255, 111, 90, 0.55); }
+body.state-error .ticks line.lead { stroke: #ffb3a5; }
 
-@-webkit-keyframes pulse {
+@-webkit-keyframes pop {
     0%   { -webkit-transform: scale(1); }
-    26%  { -webkit-transform: scale(1.035); }
+    30%  { -webkit-transform: scale(1.045); }
     100% { -webkit-transform: scale(1); }
 }
-@keyframes pulse {
+@keyframes pop {
     0%   { transform: scale(1); }
-    26%  { transform: scale(1.035); }
+    30%  { transform: scale(1.045); }
     100% { transform: scale(1); }
 }
 
-/* ---- Large screens / TV ---- */
+/* ---------- TV ---------- */
 
 @media (min-width: 1500px) {
-    .wrap { width: 440px; height: 440px; }
-    .num  { font-size: 118px; }
-    .sig  { font-size: 27px; }
-    .cap  { margin-top: 20px; font-size: 19px; }
-    .steps { margin-top: 42px; }
-    .steps li { margin: 0 18px; font-size: 14px; }
-    .bar span { font-size: 13.5px; }
+    .dial { width: 500px; height: 500px; }
+    .dial-glow { top: -70px; left: -70px; width: 640px; height: 640px; }
+    .pct { font-size: 126px; }
+    .pct i { font-size: 27px; }
+    .stage { margin-top: 22px; font-size: 18px; }
+    .brand { margin-bottom: 40px; }
+    .brand-mark { font-size: 17px; letter-spacing: 12px; margin-left: 12px; }
+    .brand-sub { font-size: 13px; }
+    .flow { margin-top: 48px; width: 360px; }
+    .flow::before { left: 60px; right: 60px; }
+    .flow li { font-size: 12.5px; }
 }
 
-/* ---- Small screens ---- */
+/* ---------- Small screens ---------- */
 
-@media (max-width: 430px), (max-height: 600px) {
-    .stage-in { padding: 64px 12px 36px; }
-    .wrap { width: 276px; height: 276px; }
-    .num  { font-size: 74px; }
-    .sig  { font-size: 19px; }
-    .cap  { margin-top: 12px; font-size: 15px; }
-    .steps { margin-top: 26px; }
-    .steps li { margin: 0 9px; font-size: 12px; }
+@media (max-width: 470px), (max-height: 620px) {
+    .brand { margin-bottom: 22px; }
+    .brand-mark { font-size: 13px; letter-spacing: 7px; margin-left: 7px; }
+    .brand-sub { font-size: 11px; }
+    .dial { width: 286px; height: 286px; }
+    .dial-glow { top: -50px; left: -50px; width: 386px; height: 386px; }
+    .pct { font-size: 74px; }
+    .pct i { font-size: 18px; }
+    .stage { margin-top: 12px; font-size: 13.5px; }
+    .flow { margin-top: 26px; width: 268px; }
+    .flow::before { left: 44px; right: 44px; top: 8px; }
+    .flow li { font-size: 10.5px; padding-top: 24px; }
+    .flow li i { width: 15px; height: 15px; margin-left: -7.5px; }
+    .foot { bottom: 16px; font-size: 10px; }
+    .again { bottom: 46px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    body.state-done .gauge { -webkit-animation: none; animation: none; }
+    body.state-done .dial {
+        -webkit-animation: none !important;
+        animation: none !important;
+    }
 }

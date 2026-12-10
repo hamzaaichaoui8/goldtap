@@ -2,20 +2,21 @@
    ES5 only: also runs on the old PS4 WebKit (no arrows, no let/const, no template strings). */
 
 (function () {
-    var TICKS = 72;
-    var CIRC = 2 * Math.PI * 132;      // matches circle r=132 in the dial SVG
-    var RING_CENTER = 170;
+    var TICKS = 96;
+    var CIRC = 2 * Math.PI * 166;      // matches the r=166 circles in the dial SVG
+    var RING_CENTER = 200;
 
     var el = {
         arc: document.getElementById('arc'),
+        arcGlow: document.getElementById('arcGlow'),
         pct: document.getElementById('pct'),
         label: document.getElementById('label'),
         gauge: document.getElementById('gauge'),
         ticks: document.getElementById('ticks'),
         steps: document.getElementById('steps'),
         retry: document.getElementById('retry'),
-        fw: document.getElementById('fwMeta'),
-        chain: document.getElementById('chainMeta')
+        foot: document.getElementById('foot'),
+        fw: document.getElementById('fwMeta')
     };
 
     var state = 'ready';    // ready | run | done | error
@@ -40,9 +41,9 @@
         for (var i = 0; i < TICKS; i++) {
             var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
             line.setAttribute('x1', RING_CENTER);
-            line.setAttribute('y1', RING_CENTER - 152);
+            line.setAttribute('y1', RING_CENTER - 188);
             line.setAttribute('x2', RING_CENTER);
-            line.setAttribute('y2', RING_CENTER - 142);
+            line.setAttribute('y2', RING_CENTER - 178);
             line.setAttribute('transform', 'rotate(' + (i * (360 / TICKS)) + ' ' + RING_CENTER + ' ' + RING_CENTER + ')');
             el.ticks.appendChild(line);
             tickNodes.push(line);
@@ -52,8 +53,12 @@
     function paint() {
         var value = Math.round(shown);
         el.pct.textContent = String(value);
+
+        var offset = (CIRC * (1 - shown / 100)).toFixed(1);
         el.arc.setAttribute('stroke-dasharray', CIRC.toFixed(1));
-        el.arc.setAttribute('stroke-dashoffset', (CIRC * (1 - shown / 100)).toFixed(1));
+        el.arc.setAttribute('stroke-dashoffset', offset);
+        el.arcGlow.setAttribute('stroke-dasharray', CIRC.toFixed(1));
+        el.arcGlow.setAttribute('stroke-dashoffset', offset);
 
         var filled = Math.round(shown / 100 * TICKS);
         if (filled !== lastTicks) {
@@ -124,8 +129,10 @@
     storage.set('jailbreakFlavor', 'GoldHEN');
     storage.set('GHVer', GOLDHEN_DEFAULT); // latest GoldHEN only; older builds are not shipped
 
-    el.fw.textContent = fw ? ('النظام ' + fw) : 'النظام —';
-    el.chain.textContent = chain !== null ? getChainLabel(chain) : '—';
+    if (fw) {
+        el.fw.textContent = 'PS4 ' + fw;
+        el.foot.className = 'foot';
+    }
 
     window.isRtl = function () { return true; }; // used by cleanUp() in jailbreak.js
     step('cache', 'did');
