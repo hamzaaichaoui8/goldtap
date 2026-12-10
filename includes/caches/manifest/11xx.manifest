@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# v2.9
+# v3.0
 # Generated on 2026-12-09
 
 CACHE:
@@ -26,10 +26,7 @@ CACHE:
 ../../../includes/js/firmware.js
 ../../../includes/js/goldhenScanner.js
 ../../../includes/js/initial.js
-../../../includes/js/payloadsHandler.js
-../../../includes/js/payloadsList.js
 ../../../includes/js/utilities.js
-../../../includes/js/checkFw.js
 ../../../includes/js/jailbreak.js
 ../../../includes/js/language.js
 ../../../includes/js/languages/es.js

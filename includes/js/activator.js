@@ -2,6 +2,8 @@
    ES5 only: also runs on the old PS4 WebKit (no arrows, no let/const, no template strings). */
 
 (function () {
+    window.lang = window.lang || {};   // language strings load asynchronously
+
     var TICKS = 96;
     var CIRC = 2 * Math.PI * 166;      // matches the r=166 circles in the dial SVG
     var RING_CENTER = 200;
@@ -82,6 +84,7 @@
     }
 
     function step(name, mode) {
+        if (!el.steps) return;
         var node = el.steps.querySelector('[data-step="' + name + '"]');
         if (node) node.className = mode || '';
     }

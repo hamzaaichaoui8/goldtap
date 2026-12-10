@@ -65,12 +65,6 @@ body {
     opacity: 0.5;
 }
 
-.brand-sub {
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: #8b8578;
-}
-
 /* ---------- Dial ---------- */
 
 .dial {
@@ -187,60 +181,6 @@ body {
     min-height: 22px;
 }
 
-/* ---------- Pipeline ---------- */
-
-.flow {
-    position: relative;
-    display: table;
-    table-layout: fixed;
-    width: 318px;
-    margin: 40px auto 0;
-    padding: 0;
-    list-style: none;
-}
-
-.flow::before {
-    content: "";
-    position: absolute;
-    top: 8px;
-    left: 53px;
-    right: 53px;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.09);
-}
-
-.flow li {
-    display: table-cell;
-    text-align: center;
-    font-size: 11.5px;
-    letter-spacing: 0.6px;
-    color: #5c5850;
-    padding-top: 26px;
-    position: relative;
-}
-
-.flow li i {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 17px;
-    height: 17px;
-    margin-left: -8.5px;
-    border: 1px solid #38352f;
-    border-radius: 50%;
-    background: #0a0b10;
-}
-
-.flow li.did { color: #b9b2a2; }
-.flow li.did i { border-color: #f2c14e; background: #f2c14e; }
-
-.flow li.now { color: #f4f1ea; }
-.flow li.now i {
-    border-color: #f2c14e;
-    background: #0a0b10;
-    box-shadow: 0 0 0 4px rgba(242, 193, 78, 0.14);
-}
-
 /* ---------- Foot ---------- */
 
 .foot {
@@ -313,10 +253,6 @@ body.state-error .ticks line.lead { stroke: #ffb3a5; }
     .stage { margin-top: 22px; font-size: 18px; }
     .brand { margin-bottom: 40px; }
     .brand-mark { font-size: 17px; letter-spacing: 12px; margin-left: 12px; }
-    .brand-sub { font-size: 13px; }
-    .flow { margin-top: 48px; width: 360px; }
-    .flow::before { left: 60px; right: 60px; }
-    .flow li { font-size: 12.5px; }
 }
 
 /* ---------- Small screens ---------- */
@@ -324,16 +260,11 @@ body.state-error .ticks line.lead { stroke: #ffb3a5; }
 @media (max-width: 470px), (max-height: 620px) {
     .brand { margin-bottom: 22px; }
     .brand-mark { font-size: 13px; letter-spacing: 7px; margin-left: 7px; }
-    .brand-sub { font-size: 11px; }
     .dial { width: 286px; height: 286px; }
     .dial-glow { top: -50px; left: -50px; width: 386px; height: 386px; }
     .pct { font-size: 74px; }
     .pct i { font-size: 18px; }
     .stage { margin-top: 12px; font-size: 13.5px; }
-    .flow { margin-top: 26px; width: 268px; }
-    .flow::before { left: 44px; right: 44px; top: 8px; }
-    .flow li { font-size: 10.5px; padding-top: 24px; }
-    .flow li i { width: 15px; height: 15px; margin-left: -7.5px; }
     .foot { bottom: 16px; font-size: 10px; }
     .again { bottom: 46px; }
 }

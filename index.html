@@ -14,6 +14,7 @@
         (function () {
             if (navigator.userAgent.indexOf('PlayStation 4') === -1) return;
             if (/[?&]test=1/.test(window.location.search)) return;
+            if (/[?&]ready=1/.test(window.location.search)) return; // just came back from the cache page
             var cache = window.applicationCache;
             if (!cache || cache.status === 0 /* UNCACHED */) {
                 window.location.replace('./cache.html');
@@ -29,7 +30,6 @@
             <div class="brand">
                 <div class="brand-mark">GOLD<b>TAP</b></div>
                 <div class="brand-rule"></div>
-                <div class="brand-sub">تفعيل أوتوماتيكي</div>
             </div>
 
             <div class="dial" id="gauge" role="button" tabindex="0" aria-label="تفعيل">
@@ -44,16 +44,10 @@
                 <div class="readout">
                     <div class="readout-in">
                         <div class="pct"><span id="pct">0</span><i>%</i></div>
-                        <div class="stage" id="label" aria-live="polite">جاهز</div>
+                        <div class="stage hidden" id="label" aria-live="polite"></div>
                     </div>
                 </div>
             </div>
-
-            <ol class="flow" id="steps">
-                <li data-step="cache"><i></i><span>الكاش</span></li>
-                <li data-step="exploit"><i></i><span>الاستغلال</span></li>
-                <li data-step="hen"><i></i><span>GoldHEN</span></li>
-            </ol>
 
             <button class="again hidden" id="retry" type="button">إعادة المحاولة</button>
 
@@ -67,6 +61,7 @@
     <script src="./includes/js/storage.js"></script>
     <script src="./includes/js/testMode.js"></script>
     <script src="./includes/js/firmware.js"></script>
+    <script src="./includes/js/language.js"></script>
     <script src="./includes/js/utilities.js"></script>
     <script src="./includes/js/HENs.js"></script>
     <script src="./includes/js/deliverPayload.js"></script>

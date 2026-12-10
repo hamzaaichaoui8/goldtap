@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# v2.9
+# v3.0
 # Generated on 2026-12-09
 
 CACHE:
@@ -8,14 +8,11 @@ CACHE:
 ../../../includes/js/HENs.js
 ../../../includes/js/design.js
 ../../../includes/js/autoJbRetry.js
-../../../includes/js/checkFw.js
 ../../../includes/js/language.js
-../../../includes/js/payloadsList.js
 ../../../includes/js/jailbreak.js
 ../../../includes/js/goldhenScanner.js
 ../../../includes/js/initial.js
 ../../../includes/js/cache.js
-../../../includes/js/payloadsHandler.js
 ../../../includes/js/events.js
 ../../../includes/js/storage.js
 ../../../includes/js/testMode.js

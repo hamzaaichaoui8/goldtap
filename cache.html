@@ -17,7 +17,6 @@
             <div class="brand">
                 <div class="brand-mark">GOLD<b>TAP</b></div>
                 <div class="brand-rule"></div>
-                <div class="brand-sub">تجهيز الملفات</div>
             </div>
 
             <div class="dial">
@@ -32,16 +31,10 @@
                 <div class="readout">
                     <div class="readout-in">
                         <div class="pct"><span id="pct">0</span><i>%</i></div>
-                        <div class="stage" id="label" aria-live="polite">فحص النسخة</div>
+                        <div class="stage hidden" id="label" aria-live="polite"></div>
                     </div>
                 </div>
             </div>
-
-            <ol class="flow" id="steps">
-                <li data-step="cache" class="now"><i></i><span>الكاش</span></li>
-                <li data-step="exploit"><i></i><span>الاستغلال</span></li>
-                <li data-step="hen"><i></i><span>GoldHEN</span></li>
-            </ol>
 
             <button class="again hidden" id="retry" type="button">إعادة المحاولة</button>
 
@@ -66,7 +59,6 @@
                 pct: document.getElementById('pct'),
                 label: document.getElementById('label'),
                 ticks: document.getElementById('ticks'),
-                steps: document.getElementById('steps'),
                 retry: document.getElementById('retry'),
                 foot: document.getElementById('foot'),
                 fw: document.getElementById('fwMeta')
@@ -121,12 +113,18 @@
             }, 55);
             paint();
 
+            function goMain(delay) {
+                window.setTimeout(function () {
+                    var sep = mainPage.indexOf('?') > -1 ? '&' : '?';
+                    window.location.replace(mainPage + sep + 'ready=1');
+                }, delay);
+            }
+
             function done(text, delay) {
                 if (finished) return;
                 finished = true;
                 stage(100, text);
-                el.steps.querySelector('[data-step="cache"]').className = 'did';
-                window.setTimeout(function () { window.location.replace(mainPage); }, delay);
+                goMain(delay);
             }
 
             function fail() {
@@ -178,7 +176,13 @@
             var preview = devMode && /preview=1/.test(window.location.search);
 
             if (window.applicationCache || preview) {
-                if (!preview) frame.src = getCachePage(fwVersion);
+                if (preview) return;
+                // Already cached from an earlier visit: no need to wait at all.
+                if (window.applicationCache.status !== 0) {
+                    goMain(200);
+                } else {
+                    frame.src = getCachePage(fwVersion);
+                }
             } else {
                 // AppCache is gone in desktop browsers; only consoles need this page.
                 window.location.replace(mainPage);
