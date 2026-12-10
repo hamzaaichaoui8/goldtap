@@ -640,6 +640,25 @@ function jailbreak() {
 async function kernel_main() {
   logger.info('===KERNEL===');
 
+  /* A console already jailbroken by GoldHEN/nexHEN can hang the kernel exploit
+     at USERLAND_EXEC. setuid(0) alone answers the question, before the exploit. */
+  if (!window.gtForceRun) {
+    try {
+      if (fn.setuid.invoke(0) === 0) {
+        window.gtAlreadyActive = true;
+        logger.info('Already jailbroken, skipping..');
+
+        if (typeof jailbreakSuccess == "function") {
+          jailbreakSuccess();
+        }
+
+        return;
+      }
+    } catch (err) {
+      logger.error(`Jailbreak probe failed: ${err && err.message ? err.message : err}`);
+    }
+  }
+
   await exploit();
 
   find_all_proc();

@@ -10,18 +10,18 @@
     <link rel="stylesheet" href="./includes/css/activator.css">
     <script>
         /* Fast path: jump to cache.html ONLY on first uncached visit,
-           and never loop back once cache.html marks gt_cached_v39 or passes ready=1. */
+           and never loop back once cache.html marks gt_cached_v40 or passes ready=1. */
         (function () {
             if (navigator.userAgent.indexOf('PlayStation 4') === -1) return;
             if (/[?&]test=1/.test(window.location.search)) return;
             var hasReadyParam = /[?&]ready=1/.test(window.location.search);
             try {
                 if (hasReadyParam) {
-                    localStorage.setItem('gt_cached_v39', '1');
-                    sessionStorage.setItem('gt_cached_v39', '1');
+                    localStorage.setItem('gt_cached_v40', '1');
+                    sessionStorage.setItem('gt_cached_v40', '1');
                     return;
                 }
-                if (localStorage.getItem('gt_cached_v39') === '1' || sessionStorage.getItem('gt_cached_v39') === '1') {
+                if (localStorage.getItem('gt_cached_v40') === '1' || sessionStorage.getItem('gt_cached_v40') === '1') {
                     return;
                 }
             } catch (e) {

@@ -12,7 +12,7 @@
     window.NO_AUTO_RELOAD = true;
 
     var BLOCKS = 10;
-    var CACHE_FLAG = 'gt_cached_v39';
+    var CACHE_FLAG = 'gt_cached_v40';
 
     var el = {
         bar: document.getElementById('barBlocks'),
@@ -233,7 +233,7 @@
     if (typeof window.jailbreakSuccess === 'function') {
         var engineSuccess = window.jailbreakSuccess;
         window.jailbreakSuccess = function () {
-            lockActivated(false);
+            lockActivated(!!window.gtAlreadyActive);
             return engineSuccess.apply(window, arguments);
         };
     }
@@ -364,6 +364,8 @@
     }
 
     function forceManualActivate() {
+        /* Explicit re-run: load the chosen HEN even if the console is already jailbroken. */
+        window.gtForceRun = true;
         try {
             sessionStorage.removeItem('jbDone');
         } catch (e) {}
