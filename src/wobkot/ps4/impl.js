@@ -156,7 +156,7 @@ async function post_jailbreak() {
   await load_payload();
 }
 
-async function load_payload() {
+async function load_payload(detached) {
   const payload_path = sessionStorage.getItem("payload_path");
   if (isPayloadElf(payload_path)) {
     const elfLoaderAvailable = await probeElfLoader();
@@ -168,11 +168,11 @@ async function load_payload() {
     await new Promise(function (resolve) { setTimeout(resolve, 2000); });
     Loadpayloadlocal(payload_path, getPayloadName(payload_path), "jailbreak");
   } else {
-    load_bin();
+    load_bin(undefined, detached);
   }
 }
 
-async function load_bin(payload) {
+async function load_bin(payload, detached) {
   const payload_path = payload ? payload : sessionStorage.getItem("payload_path");
   const bin_u8 = await load_file(payload_path);
 
@@ -198,6 +198,10 @@ async function load_bin(payload) {
   const pthread_id = arw.view(pthread_addr).getBInt(0, true);
 
   logger.info(`Created bin thread with id ${pthread_id} !!`);
+
+  /* Detached: payloads whose main() never returns (HEN daemons) would block
+     this thread forever inside pthread_join. */
+  if (detached) return;
 
   const ret_addr = mem.alloc(8);
 

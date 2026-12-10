@@ -12,7 +12,7 @@
     window.NO_AUTO_RELOAD = true;
 
     var BLOCKS = 10;
-    var CACHE_FLAG = 'gt_cached_v38';
+    var CACHE_FLAG = 'gt_cached_v39';
 
     var el = {
         bar: document.getElementById('barBlocks'),
@@ -282,7 +282,8 @@
         setPrompt('SENDING_NEXHEN...', 'STATUS: LOADING NEXHEN INTO KERNEL');
         try {
             storage.session.set('payload_path', NEX_PATH);
-            var job = load_payload();
+            /* Detached: nexHEN's main() never returns, a joined thread would freeze the page. */
+            var job = load_payload(true);
             if (job && typeof job.then === 'function') {
                 job.then(function () { afterNex(true); }, function () { afterNex(false); });
             } else {
@@ -295,6 +296,8 @@
 
     function afterNex(ok) {
         if (ok) {
+            nexBusy = false;
+            try { sessionStorage.setItem('jbDone', '1'); } catch (e) {}
             setPrompt('NEXHEN_LOADED [OK]', 'STATUS: NEXHEN COMPLETE — HALTED');
             flashBox();
             return;
@@ -473,30 +476,15 @@
         return;
     }
 
-    /* Fully automatic: probe the real state in parallel, start at once.
-       The probe can only downgrade the run to ALREADY_ACTIVATED, never delay it. */
+    /* Fully automatic: activate at once, zero taps. */
     idle();
 
-    var verdict = null;
-
-    function decide(isActive) {
-        if (verdict !== null) return;
-        verdict = isActive;
-        if (isActive) {
-            lockActivated(true);
-            return;
-        }
-        start();
+    /* Re-entry in the same browser session: already activated, just say so.
+       A console reboot destroys sessionStorage, so a fresh boot always runs. */
+    if (storage.session.getBoolean('jbDone', false)) {
+        lockActivated(true);
+        return;
     }
 
-    /* Safety net first: a stalled or blocked probe can never stop the run. */
-    window.setTimeout(function () {
-        if (verdict === null) decide(false);
-    }, 400);
-
-    try {
-        checkAlreadyActiveLive(function (isActive) { decide(isActive); });
-    } catch (e) {
-        decide(false);
-    }
+    start();
 })();
