@@ -150,7 +150,7 @@
     ];
 
     var ALREADY_ACTIVE_RE = /Already jailbroken|already patched/i;
-    var FAILED_RE = /Error|error occured|is not defined|Script load failed|Failed to connect|Unsupported platform|\b-\b.*Failed/i;
+    var FAILED_RE = /Script load failed|Failed to connect|Unsupported platform|doJailBreak is not defined|Unhandled (error|rejection)|Uncaught/i;
 
     function onLog(text) {
         if (!text) return;
@@ -163,15 +163,35 @@
         if (state === 'done') return;
 
         if (FAILED_RE.test(text)) {
-            fail();
-            return;
+            /* Deferred: the engine often logs an error line and still finishes.
+               Only report failure if nothing better arrives within 3s. */
+            scheduleFail();
         }
+
         if (state !== 'run') return;
         for (var i = 0; i < STEPS.length; i++) {
             if (STEPS[i].re.test(text)) {
+                cancelFail();
                 stage(STEPS[i].pct, STEPS[i].cmd, STEPS[i].text);
                 return;
             }
+        }
+    }
+
+    var failTimer = null;
+
+    function scheduleFail() {
+        if (failTimer || state === 'done') return;
+        failTimer = window.setTimeout(function () {
+            failTimer = null;
+            if (state === 'run') fail();
+        }, 3000);
+    }
+
+    function cancelFail() {
+        if (failTimer) {
+            window.clearTimeout(failTimer);
+            failTimer = null;
         }
     }
 
@@ -217,6 +237,7 @@
     function start() {
         if (started || state === 'done' || !running) return;
         started = true;
+        cancelFail();
         allowManualReRun = false;
         stopCountdown();
         if (el.retry) el.retry.className = 'again hidden';
@@ -235,6 +256,7 @@
 
     function lockActivated(isReEntry) {
         stopCountdown();
+        cancelFail();
         started = true;
         target = 100;
         shown = 100;
