@@ -35,8 +35,8 @@
     /* ---- Never auto-reload after activation ---- */
 
     storage.set('reloadAfterJb', false);
-    var autoJb = storage.getBoolean('autoJb', true);
-    var autoRetry = storage.getBoolean('autoJbRetry', true);
+    /* Hands-free: retry on its own, never wait for a press. */
+    var autoRetry = true;
     var retryDelay = storage.getNumber('autoJbTimer', 0);
 
     /* ---- Zero-bloat ASCII block meter ---- */
@@ -366,9 +366,8 @@
         return;
     }
 
-    /* Verify the real state, then act immediately:
-       loopback answers only while the console is patched.
-       Active -> report ALREADY_ACTIVATED. Inactive -> activate now. */
+    /* Fully automatic: probe the real state in parallel, start at once.
+       The probe can only downgrade the run to ALREADY_ACTIVATED, never delay it. */
     idle();
 
     var verdict = null;
@@ -380,14 +379,17 @@
             lockActivated(true);
             return;
         }
-        if (autoJb) start();
-        else idle();
+        start();
     }
 
-    checkAlreadyActiveLive(function (isActive) { decide(isActive); });
-
-    /* Safety net: never wait for a press if the probe stalls. */
+    /* Safety net first: a stalled or blocked probe can never stop the run. */
     window.setTimeout(function () {
         if (verdict === null) decide(false);
-    }, 600);
+    }, 400);
+
+    try {
+        checkAlreadyActiveLive(function (isActive) { decide(isActive); });
+    } catch (e) {
+        decide(false);
+    }
 })();
