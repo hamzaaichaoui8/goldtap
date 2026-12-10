@@ -135,6 +135,32 @@ body.state-done .again:hover, body.state-done .again:focus {
     background-color: #051a0a;
 }
 
+/* ---------- nexHEN Button + Success Flash ---------- */
+
+.nex,
+body.state-done .nex {
+    border-color: #f1fa8c;
+    color: #f1fa8c;
+}
+
+.nex:hover, .nex:focus,
+body.state-done .nex:hover, body.state-done .nex:focus {
+    background-color: #1a1a05;
+}
+
+@keyframes gt-flash {
+    0%, 100% { border-color: #50fa7b; box-shadow: none; }
+    50% { border-color: #ffffff; box-shadow: 0 0 0 4px rgba(241, 250, 140, 0.4); }
+}
+
+body.gt-flash .term {
+    animation: gt-flash 0.16s steps(1, end) 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.gt-flash .term { animation: none; }
+}
+
 /* ---------- Mode & State Colors ---------- */
 
 body.mode-cache { color: #00e5ff; }

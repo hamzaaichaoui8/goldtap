@@ -12,7 +12,7 @@
     window.NO_AUTO_RELOAD = true;
 
     var BLOCKS = 10;
-    var CACHE_FLAG = 'gt_cached_v34';
+    var CACHE_FLAG = 'gt_cached_v35';
 
     var el = {
         bar: document.getElementById('barBlocks'),
@@ -21,6 +21,7 @@
         label: document.getElementById('label'),
         gauge: document.getElementById('gauge'),
         retry: document.getElementById('retry'),
+        nex: document.getElementById('nexhen'),
         fw: document.getElementById('fwMeta')
     };
 
@@ -38,6 +39,13 @@
     /* Hands-free: retry on its own, never wait for a press. */
     var autoRetry = true;
     var retryDelay = storage.getNumber('autoJbTimer', 0);
+
+    /* ---- nexHEN (opt-in, offered only after a successful activation) ---- */
+
+    var NEX_PATH = './includes/payloads/HEN/nexHEN-ps4.bin';
+    var nexBuf = null;
+    var nexLoading = false;
+    var nexBusy = false;
 
     /* ---- Zero-bloat ASCII block meter ---- */
 
@@ -245,6 +253,85 @@
         };
     }
 
+    /* ---- nexHEN: box flash + opt-in push after success ---- */
+
+    function flashBox() {
+        var body = document.body;
+        body.className = body.className.replace(/\s*gt-flash/g, '') + ' gt-flash';
+        window.setTimeout(function () {
+            body.className = body.className.replace(/\s*gt-flash/g, '');
+        }, 800);
+    }
+
+    function showNex() {
+        if (el.nex) el.nex.className = 'again nex';
+        prefetchNex();
+    }
+
+    /* Fetch once in the background so [ TRY NEXHEN ] is instant. */
+    function prefetchNex() {
+        if (nexBuf || nexLoading) return;
+        nexLoading = true;
+        getPayload(NEX_PATH, function (req) {
+            nexLoading = false;
+            if (req && (req.status === 200 || req.status === 304) && req.response) nexBuf = req.response;
+        });
+    }
+
+    /* GoldHEN binloader on 127.0.0.1:9090 — the same channel payloads already use. */
+    function pushNex(buf, done) {
+        var ip = (typeof user !== 'undefined' && user.ip) ? user.ip : '127.0.0.1';
+        var req = new XMLHttpRequest();
+        var finished = false;
+        var timer = window.setTimeout(function () { finish(false); }, 6000);
+
+        function finish(ok) {
+            if (finished) return;
+            finished = true;
+            window.clearTimeout(timer);
+            done(ok);
+        }
+
+        req.onload = function () { finish(req.status === 200 || req.status === 202); };
+        req.onerror = function () { finish(false); };
+        try {
+            req.open('POST', 'http://' + ip + ':9090/', true);
+            req.send(buf);
+        } catch (e) {
+            finish(false);
+        }
+    }
+
+    function afterNex(ok) {
+        if (ok) {
+            setPrompt('NEXHEN_LOADED [OK]', 'STATUS: NEXHEN COMPLETE — HALTED');
+            flashBox();
+            return;
+        }
+        nexBusy = false;
+        setPrompt('NEXHEN_FAILED [RETRY]', 'STATUS: BINLOADER NOT RESPONDING');
+        if (el.nex) el.nex.className = 'again nex';
+    }
+
+    function runNex() {
+        if (nexBusy || !running) return;
+        nexBusy = true;
+        if (el.nex) el.nex.className = 'again nex hidden';
+        setPrompt('SENDING_NEXHEN...', 'STATUS: LOADING NEXHEN PAYLOAD');
+        if (nexBuf) {
+            pushNex(nexBuf, afterNex);
+            return;
+        }
+        getPayload(NEX_PATH, function (req) {
+            if (req && (req.status === 200 || req.status === 304) && req.response) {
+                nexBuf = req.response;
+                pushNex(nexBuf, afterNex);
+                return;
+            }
+            afterNex(false);
+        });
+    }
+
     /* ---- Flow ---- */
 
     function start() {
@@ -254,6 +341,8 @@
         allowManualReRun = false;
         stopCountdown();
         if (el.retry) el.retry.className = 'again hidden';
+        if (el.nex) el.nex.className = 'again nex hidden';
+        nexBusy = false;
         setState('run');
         stage(25, 'INIT_GOLDHEN...', 'STATUS: EXECUTING FAST BOOT');
         user.blockJailbreak = true;
@@ -294,7 +383,9 @@
             setPrompt('GOLDHEN_LOADED [OK]', 'STATUS: ACTIVATION COMPLETE — HALTED');
             if (el.retry) el.retry.className = 'again hidden';
             if (el.gauge) el.gauge.style.cursor = 'default';
+            flashBox();
         }
+        showNex();
     }
 
     function forceManualActivate() {
@@ -310,6 +401,8 @@
             el.retry.textContent = '[ RETRY ]';
             el.retry.className = 'again hidden';
         }
+        if (el.nex) el.nex.className = 'again nex hidden';
+        nexBusy = false;
         setState('ready');
         start();
     }
@@ -378,6 +471,13 @@
                 el.gauge.onclick();
                 return false;
             }
+        };
+    }
+
+    if (el.nex) {
+        el.nex.onclick = function (event) {
+            if (event && event.stopPropagation) event.stopPropagation();
+            runNex();
         };
     }
 
