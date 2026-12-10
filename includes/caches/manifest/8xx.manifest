@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# v3.10
+# v3.11
 
 CACHE:
 ../../../index.html
@@ -17,6 +17,7 @@ CACHE:
 ../../../includes/js/iframe_cache.js
 ../../../includes/js/jailbreak-legacy.js
 ../../../includes/payloads/HEN/goldhen_v2.4b18.14.bin
+../../../includes/payloads/HEN/nexHEN-ps4.bin
 ../../../src/psfree-lapse/bundle.js
 
 NETWORK:

@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# v3.10
+# v3.11
 
 CACHE:
 ../../../index.html
@@ -16,6 +16,7 @@ CACHE:
 ../../../includes/js/activator.js
 ../../../includes/js/iframe_cache.js
 ../../../includes/payloads/HEN/goldhen_v2.4b18.14.bin
+../../../includes/payloads/HEN/nexHEN-ps4.bin
 ../../../src/wobkot/main.js
 ../../../src/wobkot/misc.js
 ../../../src/wobkot/thread.js

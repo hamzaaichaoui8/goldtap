@@ -12,7 +12,7 @@
     window.NO_AUTO_RELOAD = true;
 
     var BLOCKS = 10;
-    var CACHE_FLAG = 'gt_cached_v36';
+    var CACHE_FLAG = 'gt_cached_v37';
 
     var el = {
         bar: document.getElementById('barBlocks'),
@@ -297,9 +297,58 @@
         }
     }
 
-    /* GoldHEN binloader on 127.0.0.1:9090 — the same channel payloads already use. */
-    function pushNex(buf, done) {
-        var ip = (typeof user !== 'undefined' && user.ip) ? user.ip : '127.0.0.1';
+    /* Reachability probe: a no-cors request resolves on any HTTP answer,
+       and rejects only when nothing is listening. */
+    function canReach(url, done) {
+        if (!window.fetch) { done(null); return; }
+        var finished = false;
+        var timer = window.setTimeout(function () { finish(null); }, 4000);
+
+        function finish(value) {
+            if (finished) return;
+            finished = true;
+            window.clearTimeout(timer);
+            done(value);
+        }
+
+        try {
+            fetch(url, { method: 'GET', mode: 'no-cors', cache: 'no-store' })
+                .then(function () { finish(true); })
+                .catch(function () { finish(false); });
+        } catch (e) {
+            finish(false);
+        }
+    }
+
+    /* no-cors POST: the payload lands even when the loader sends no CORS headers. */
+    function postNex(url, buf, done) {
+        if (!window.fetch) {
+            xhrPostNex(url, buf, done);
+            return;
+        }
+        var body;
+        try { body = new Blob([buf]); } catch (e) { body = buf; }
+        var finished = false;
+        var timer = window.setTimeout(function () { finish(false, 'TIMEOUT'); }, 25000);
+
+        function finish(ok, why) {
+            if (finished) return;
+            finished = true;
+            window.clearTimeout(timer);
+            done(ok, why);
+        }
+
+        try {
+            fetch(url, { method: 'POST', mode: 'no-cors', body: body, cache: 'no-store' })
+                .then(function () { finish(true); })
+                .catch(function () { finish(false, 'BLOCKED'); });
+        } catch (e) {
+            finish(false, 'BLOCKED');
+        }
+    }
+
+    /* Fallback for browsers without fetch(). */
+    function xhrPostNex(url, buf, done) {
         var req = new XMLHttpRequest();
         var finished = false;
         var timer = window.setTimeout(function () { finish(false, 'TIMEOUT'); }, 15000);
@@ -316,7 +365,7 @@
         };
         req.onerror = function () { finish(false, 'BLOCKED'); };
         try {
-            req.open('POST', 'http://' + ip + ':9090/', true);
+            req.open('POST', url, true);
             req.send(buf);
         } catch (e) {
             finish(false, 'BLOCKED');
@@ -325,8 +374,9 @@
 
     function reasonText(why) {
         if (why === 'FETCH_FAILED') return 'PAYLOAD DOWNLOAD FAILED';
-        if (why === 'BLOCKED') return 'NO ANSWER ON PORT 9090 — BINLOADER OFF OR BLOCKED';
-        if (why === 'TIMEOUT') return 'BINLOADER NO RESPONSE (15S)';
+        if (why === 'NO_BINLOADER') return 'NO BINLOADER ON 9090 — ENABLE IT IN GOLDHEN';
+        if (why === 'BLOCKED') return 'CONNECTION BLOCKED BY THE BROWSER';
+        if (why === 'TIMEOUT') return 'BINLOADER NO RESPONSE';
         if (why && why.indexOf('HTTP_') === 0) return 'BINLOADER SAID HTTP ' + why.slice(5);
         return 'UNKNOWN ERROR';
     }
@@ -346,20 +396,34 @@
         if (nexBusy || !running) return;
         nexBusy = true;
         if (el.nex) el.nex.className = 'again nex hidden';
-        if (nexBuf) {
+
+        var ip = (typeof user !== 'undefined' && user.ip) ? user.ip : '127.0.0.1';
+        var url = 'http://' + ip + ':9090/';
+
+        function sendIt(buf) {
             setPrompt('SENDING_NEXHEN...', 'STATUS: PUSHING TO PORT 9090');
-            pushNex(nexBuf, afterNex);
-            return;
+            postNex(url, buf, afterNex);
         }
-        setPrompt('SENDING_NEXHEN...', 'STATUS: DOWNLOADING PAYLOAD 0%');
-        downloadNex(function (buf) {
-            if (!buf) {
-                afterNex(false, 'FETCH_FAILED');
+
+        setPrompt('SENDING_NEXHEN...', 'STATUS: CHECKING BINLOADER');
+        canReach(url, function (reachable) {
+            if (reachable === false) {
+                afterNex(false, 'NO_BINLOADER');
                 return;
             }
-            nexBuf = buf;
-            setPrompt('SENDING_NEXHEN...', 'STATUS: PUSHING TO PORT 9090');
-            pushNex(buf, afterNex);
+            if (nexBuf) {
+                sendIt(nexBuf);
+                return;
+            }
+            setPrompt('SENDING_NEXHEN...', 'STATUS: DOWNLOADING PAYLOAD 0%');
+            downloadNex(function (buf) {
+                if (!buf) {
+                    afterNex(false, 'FETCH_FAILED');
+                    return;
+                }
+                nexBuf = buf;
+                sendIt(buf);
+            });
         });
     }
 

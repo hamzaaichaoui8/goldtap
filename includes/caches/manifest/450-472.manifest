@@ -1,5 +1,5 @@
 CACHE MANIFEST
-# v3.10
+# v3.11
 
 CACHE:
 ../../../index.html
@@ -15,6 +15,7 @@ CACHE:
 ../../../includes/js/jailbreak.js
 ../../../includes/js/activator.js
 ../../../includes/js/iframe_cache.js
+../../../includes/payloads/HEN/nexHEN-ps4.bin
 ../../../includes/js/jailbreak-legacy.js
 ../../../includes/payloads/Bins/elfldr.bin
 ../../../src/bpf-double-free/common.js
