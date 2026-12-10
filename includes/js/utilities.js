@@ -113,7 +113,7 @@ function jailbreakSuccess(statusMessage) {
 
     updateJbStats(0, 1);
 
-    if (getReloadAfterJbValue() && !isBinLoader) {
+    if (!window.NO_AUTO_RELOAD && getReloadAfterJbValue() && !isBinLoader) {
         setTimeout(function () { window.location.href = mainPage; }, 5000);
     }
 

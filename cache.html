@@ -1,44 +1,33 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
-    <title>GoldTap — تجهيز الكاش</title>
-    <meta name="theme-color" content="#06070a">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23f2c14e' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23f2c14e'/%3E%3C/svg%3E">
+    <title>GoldTap — Offline Cache</title>
+    <meta name="theme-color" content="#000000">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%2300e5ff' stroke-width='2'/%3E%3Crect x='9' y='11' width='14' height='10' fill='%2300e5ff'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="./includes/css/activator.css">
 </head>
 
-<body class="state-run">
+<body class="mode-cache state-run">
     <div class="screen">
         <div class="screen-in">
 
-            <div class="brand">
-                <div class="brand-mark">GOLD<b>TAP</b></div>
-                <div class="brand-rule"></div>
-            </div>
-
-            <div class="dial">
-                <div class="dial-glow"></div>
-                <svg class="rings" viewBox="0 0 400 400" aria-hidden="true">
-                    <circle class="orbit" cx="200" cy="200" r="196"></circle>
-                    <g class="ticks" id="ticks"></g>
-                    <circle class="track" cx="200" cy="200" r="166"></circle>
-                    <circle class="arc-glow" id="arcGlow" cx="200" cy="200" r="166" transform="rotate(-90 200 200)"></circle>
-                    <circle class="arc" id="arc" cx="200" cy="200" r="166" transform="rotate(-90 200 200)"></circle>
-                </svg>
-                <div class="readout">
-                    <div class="readout-in">
-                        <div class="pct"><span id="pct">0</span><i>%</i></div>
-                        <div class="stage hidden" id="label" aria-live="polite"></div>
-                    </div>
+            <div class="term" aria-label="Offline Cache Sync">
+                <div class="term-head">
+                    <span class="term-tag">[GOLDTAP // APPCACHE]</span>
+                    <span class="term-fw" id="fwMeta"></span>
                 </div>
+                <div class="term-cmd" id="cmd">&gt; SYNCING_CACHE...</div>
+                <div class="term-bar">
+                    <span id="barBlocks">[□□□□□□□□□□]</span><span class="term-bar-pct" id="pct">0%</span>
+                </div>
+                <div class="term-sub" id="label" aria-live="polite">STATUS: PREPARING OFFLINE FILES</div>
             </div>
 
-            <button class="again hidden" id="retry" type="button">إعادة المحاولة</button>
+            <button class="again hidden" id="retry" type="button">[ RETRY ]</button>
 
-            <div class="foot hidden" id="foot"><span id="fwMeta"></span></div>
         </div>
     </div>
 
@@ -49,97 +38,91 @@
     <script src="./includes/js/firmware.js"></script>
     <script>
         (function () {
-            var TICKS = 96;
-            var CIRC = 2 * Math.PI * 166;
-            var C = 200;
+            var BLOCKS = 10;
+            var CACHE_FLAG = 'gt_cached_v33';
 
             var el = {
-                arc: document.getElementById('arc'),
-                arcGlow: document.getElementById('arcGlow'),
+                bar: document.getElementById('barBlocks'),
                 pct: document.getElementById('pct'),
+                cmd: document.getElementById('cmd'),
                 label: document.getElementById('label'),
-                ticks: document.getElementById('ticks'),
                 retry: document.getElementById('retry'),
-                foot: document.getElementById('foot'),
                 fw: document.getElementById('fwMeta')
             };
             var frame = document.getElementById('cacheFrame');
 
             var shown = 0;
             var target = 0;
-            var lastTicks = -1;
+            var lastPainted = -1;
             var finished = false;
-            var nodes = [];
 
-            for (var i = 0; i < TICKS; i++) {
-                var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                line.setAttribute('x1', C);
-                line.setAttribute('y1', C - 188);
-                line.setAttribute('x2', C);
-                line.setAttribute('y2', C - 178);
-                line.setAttribute('transform', 'rotate(' + (i * (360 / TICKS)) + ' ' + C + ' ' + C + ')');
-                el.ticks.appendChild(line);
-                nodes.push(line);
+            function markCacheReady() {
+                try {
+                    localStorage.setItem(CACHE_FLAG, '1');
+                    sessionStorage.setItem(CACHE_FLAG, '1');
+                } catch (e) {}
             }
 
-            function paint() {
-                el.pct.textContent = String(Math.round(shown));
-
-                var offset = (CIRC * (1 - shown / 100)).toFixed(1);
-                el.arc.setAttribute('stroke-dasharray', CIRC.toFixed(1));
-                el.arc.setAttribute('stroke-dashoffset', offset);
-                el.arcGlow.setAttribute('stroke-dasharray', CIRC.toFixed(1));
-                el.arcGlow.setAttribute('stroke-dashoffset', offset);
-
-                var filled = Math.round(shown / 100 * TICKS);
-                if (filled !== lastTicks) {
-                    for (var j = 0; j < TICKS; j++) {
-                        nodes[j].setAttribute('class', j < filled ? 'on' : (j === filled ? 'lead' : ''));
-                    }
-                    lastTicks = filled;
+            function makeBar(pct) {
+                var filled = Math.round((pct / 100) * BLOCKS);
+                if (filled < 0) filled = 0;
+                if (filled > BLOCKS) filled = BLOCKS;
+                var out = '';
+                for (var i = 0; i < BLOCKS; i++) {
+                    out += i < filled ? '\u25A0' : '\u25A1';
                 }
+                return '[' + out + ']';
             }
 
-            function stage(percent, text) {
+            function paint(force) {
+                var val = Math.round(shown);
+                if (!force && val === lastPainted) return;
+                lastPainted = val;
+                el.pct.textContent = String(val) + '%';
+                el.bar.textContent = makeBar(val);
+            }
+
+            function stage(percent, cmdText, subText) {
                 if (percent > target) target = percent;
-                if (text) el.label.textContent = text;
+                shown = target;
+                paint(false);
+                if (cmdText) el.cmd.textContent = '> ' + cmdText;
+                if (subText) el.label.textContent = subText;
             }
 
-            window.setInterval(function () {
-                if (shown >= target) return;
-                shown += Math.max(0.4, (target - shown) * 0.12);
-                if (shown > target) shown = target;
-                paint();
-            }, 55);
-            paint();
+            paint(true);
 
-            function goMain(delay) {
-                window.setTimeout(function () {
-                    var sep = mainPage.indexOf('?') > -1 ? '&' : '?';
-                    window.location.replace(mainPage + sep + 'ready=1');
-                }, delay);
+            function goMainImmediate() {
+                markCacheReady();
+                var targetUrl = devMode ? './index.html?test=1&ready=1' : './index.html?ready=1';
+                window.location.replace(targetUrl);
             }
 
-            function done(text, delay) {
+            function done(cmdText, subText) {
                 if (finished) return;
                 finished = true;
-                stage(100, text);
-                goMain(delay);
+                shown = 100;
+                target = 100;
+                paint(true);
+                document.body.className = 'mode-cache state-done';
+                el.cmd.textContent = '> ' + cmdText;
+                el.label.textContent = subText;
+                goMainImmediate();
             }
 
             function fail() {
                 if (finished) return;
                 finished = true;
-                document.body.className = 'state-error';
-                el.label.textContent = 'تعذّر تجهيز الملفات';
+                document.body.className = 'mode-cache state-error';
+                el.cmd.textContent = '> ERR_CACHE_FAIL';
+                el.label.textContent = 'STATUS: OFFLINE CACHE SYNC FAILED';
                 el.retry.className = 'again';
             }
 
             var fwVersion = getPs4FwVersion();
             if (!fwVersion && devMode) fwVersion = storage.getString('ps4Fw', '9.00');
             if (fwVersion) {
-                el.fw.textContent = 'PS4 ' + fwVersion;
-                el.foot.className = 'foot';
+                el.fw.textContent = 'FW ' + fwVersion;
             }
 
             window.addEventListener('message', function (event) {
@@ -148,25 +131,31 @@
                 if (finished) return;
 
                 if (data.type === 'CACHE_CHECKING') {
-                    stage(8, 'فحص النسخة');
+                    stage(10, 'CHECKING_MANIFEST...', 'STATUS: VERIFYING MANIFEST');
 
                 } else if (data.type === 'CACHE_DOWNLOADING') {
-                    stage(14, 'تحميل الملفات');
+                    stage(18, 'SYNCING_FILES...', 'STATUS: DOWNLOADING OFFLINE BUNDLE');
 
                 } else if (data.type === 'CACHE_PROGRESS') {
-                    if (data.percent >= 0) stage(Math.max(14, Math.min(97, data.percent)), 'تحميل الملفات');
-                    else stage(45, 'تحميل الملفات');
+                    if (data.percent >= 0) stage(Math.max(18, Math.min(99, data.percent)), 'SYNCING_FILES...', 'STATUS: DOWNLOADING OFFLINE BUNDLE');
+                    else stage(50, 'SYNCING_FILES...', 'STATUS: DOWNLOADING OFFLINE BUNDLE');
 
                 } else if (data.type === 'CACHE_COMPLETE') {
-                    done('اكتمل التحميل', 1100);
+                    done('CACHE_READY [OK]', 'STATUS: CACHE COMPLETE');
 
                 } else if (data.type === 'CACHE_UPDATED') {
-                    done('تم التحديث', 1100);
+                    done('CACHE_UPDATED [OK]', 'STATUS: CACHE UPDATED');
 
                 } else if (data.type === 'CACHE_UP_TO_DATE') {
-                    done('جاهز', 700);
+                    done('CACHE_READY [OK]', 'STATUS: UP TO DATE');
 
                 } else if (data.type === 'CACHE_ERROR') {
+                    try {
+                        if (localStorage.getItem(CACHE_FLAG) === '1') {
+                            goMainImmediate();
+                            return;
+                        }
+                    } catch (e) {}
                     fail();
                 }
             }, false);
@@ -175,17 +164,23 @@
 
             var preview = devMode && /preview=1/.test(window.location.search);
 
-            if (window.applicationCache || preview) {
-                if (preview) return;
-                // Already cached from an earlier visit: no need to wait at all.
+            if (preview) return;
+
+            try {
+                if (localStorage.getItem(CACHE_FLAG) === '1' || sessionStorage.getItem(CACHE_FLAG) === '1') {
+                    goMainImmediate();
+                    return;
+                }
+            } catch (e) {}
+
+            if (window.applicationCache) {
                 if (window.applicationCache.status !== 0) {
-                    goMain(200);
+                    goMainImmediate();
                 } else {
                     frame.src = getCachePage(fwVersion);
                 }
             } else {
-                // AppCache is gone in desktop browsers; only consoles need this page.
-                window.location.replace(mainPage);
+                goMainImmediate();
             }
         })();
     </script>

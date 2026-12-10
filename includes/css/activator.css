@@ -1,6 +1,6 @@
-/* GoldTap activation screen.
-   Console-specific: block/table layout only (no grid, no css vars, no flex)
-   because the PS4 browser runs an old WebKit. */
+/* GoldTap — OLED Zero-Bloat Terminal UI (Design 4 - Pure English)
+   PS4 old-WebKit safe: pure #000000 OLED black, table layout only,
+   zero gradients, zero SVG, zero flex/grid/css-vars. */
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0, 0, 0, 0); }
 
@@ -8,270 +8,155 @@ html, body {
     height: 100%;
     margin: 0;
     padding: 0;
-}
-
-body {
-    background-color: #06070a;
-    background-image:
-        -webkit-radial-gradient(50% 46%, circle, rgba(120, 86, 22, 0.18) 0%, rgba(6, 7, 10, 0) 58%),
-        -webkit-radial-gradient(50% 50%, circle, #0a0b10 0%, #06070a 70%);
-    background-image:
-        radial-gradient(circle at 50% 46%, rgba(120, 86, 22, 0.18) 0%, rgba(6, 7, 10, 0) 58%),
-        radial-gradient(circle at 50% 50%, #0a0b10 0%, #06070a 70%);
-    color: #f4f1ea;
-    font-family: "Segoe UI", "SST Arabic", "Noto Naskh Arabic", Tahoma, Arial, sans-serif;
+    background-color: #000000;
+    color: #f1fa8c;
+    font-family: Consolas, "Liberation Mono", "Courier New", monospace;
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
-    text-align: center;
 }
 
 .hidden { display: none !important; }
 
-/* ---------- Vertical composition ---------- */
-
-.screen, .screen-in {
+.screen {
+    display: table;
+    width: 100%;
     height: 100%;
 }
-
-.screen { display: table; width: 100%; }
 
 .screen-in {
     display: table-cell;
     vertical-align: middle;
     text-align: center;
-    padding: 24px 16px;
+    padding: 16px;
 }
 
-/* ---------- Wordmark ---------- */
+/* ---------- Terminal Frame ---------- */
 
-.brand { margin: 0 0 34px; }
-
-.brand-mark {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 9px;
-    margin-left: 9px;
-    color: #f2c14e;
-    text-transform: uppercase;
-}
-
-.brand-mark b { color: #f4f1ea; font-weight: 300; }
-
-.brand-rule {
-    width: 34px;
-    height: 1px;
-    margin: 14px auto 12px;
-    background: #f2c14e;
-    opacity: 0.5;
-}
-
-/* ---------- Dial ---------- */
-
-.dial {
-    position: relative;
-    width: 420px;
-    height: 420px;
+.term {
+    display: block;
+    width: 100%;
+    max-width: 430px;
     margin: 0 auto;
+    padding: 22px 24px;
+    background-color: #000000;
+    border: 1px solid #f1fa8c;
+    text-align: left;
+    direction: ltr;
     cursor: pointer;
     outline: none;
 }
 
-.dial-glow {
-    position: absolute;
-    top: -70px;
-    left: -70px;
-    width: 560px;
-    height: 560px;
-    background: -webkit-radial-gradient(50% 50%, circle, rgba(242, 193, 78, 0.11) 0%, rgba(242, 193, 78, 0) 62%);
-    background: radial-gradient(circle at 50% 50%, rgba(242, 193, 78, 0.11) 0%, rgba(242, 193, 78, 0) 62%);
+.term:focus {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
 }
 
-.rings {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-}
-
-.orbit {
-    fill: none;
-    stroke: rgba(242, 193, 78, 0.16);
-    stroke-width: 1;
-    stroke-dasharray: 2 12;
-}
-
-.ticks line {
-    stroke: rgba(255, 255, 255, 0.14);
-    stroke-width: 1.4;
-}
-
-.ticks line.on { stroke: rgba(242, 193, 78, 0.42); }
-.ticks line.lead { stroke: #ffe6a3; }
-
-.track {
-    fill: none;
-    stroke: rgba(255, 255, 255, 0.06);
-    stroke-width: 4;
-}
-
-.arc, .arc-glow {
-    fill: none;
-    stroke-linecap: round;
-    stroke-width: 6;
-    stroke-dasharray: 1043.0;
-    stroke-dashoffset: 1043.0;
-}
-
-.arc { stroke: #f2c14e; }
-
-.arc-glow {
-    stroke: #f2c14e;
-    stroke-width: 18;
-    opacity: 0.16;
-}
-
-/* ---------- Readout ---------- */
-
-.readout, .readout-in { height: 100%; }
-
-.readout {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
+.term-head {
     display: table;
+    width: 100%;
+    font-size: 13px;
+    color: #8b949e;
+    margin-bottom: 14px;
 }
 
-.readout-in {
+.term-tag {
     display: table-cell;
-    vertical-align: middle;
-    text-align: center;
+    text-align: left;
 }
 
-.pct {
-    direction: ltr;
-    unicode-bidi: isolate;
-    font-size: 104px;
-    font-weight: 200;
-    line-height: 0.86;
-    letter-spacing: -0.05em;
-    color: #fbf8f1;
-    font-variant-numeric: tabular-nums;
-    -webkit-font-feature-settings: "tnum" 1;
-    font-feature-settings: "tnum" 1;
+.term-fw {
+    display: table-cell;
+    text-align: right;
+    color: #6e7681;
 }
 
-.pct i {
-    font-style: normal;
-    font-size: 23px;
-    font-weight: 300;
-    letter-spacing: 0;
-    color: #c9a24a;
-    margin-left: 4px;
+.term-cmd {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.stage {
-    margin-top: 18px;
-    font-size: 16px;
-    font-weight: 400;
-    letter-spacing: 0.4px;
-    color: #cfc7b5;
-    min-height: 22px;
-}
-
-/* ---------- Foot ---------- */
-
-.foot {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 26px;
-    font-size: 11px;
+.term-bar {
+    font-size: 19px;
     letter-spacing: 2px;
-    color: #4d4a44;
-    text-transform: uppercase;
+    line-height: 1.3;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
-.foot span { unicode-bidi: isolate; }
+.term-bar-pct {
+    letter-spacing: 0;
+    margin-left: 6px;
+}
 
-/* ---------- Retry ---------- */
+.term-sub {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #161b22;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    color: #8b949e;
+    text-align: left;
+    min-height: 28px;
+}
+
+/* ---------- Retry Button ---------- */
 
 .again {
     display: inline-block;
-    margin: 30px auto 0;
-    padding: 0 26px;
-    height: 42px;
-    border: 1px solid rgba(242, 193, 78, 0.45);
-    border-radius: 21px;
-    background: transparent;
-    color: #f2c14e;
+    margin: 18px auto 0;
+    padding: 10px 22px;
+    min-height: 44px;
+    background-color: #000000;
+    border: 1px solid #ff5555;
+    color: #ff5555;
     font-family: inherit;
     font-size: 13px;
+    font-weight: 700;
     letter-spacing: 1px;
     cursor: pointer;
 }
 
-.again:hover { background: rgba(242, 193, 78, 0.10); }
-
-/* ---------- States ---------- */
-
-body.state-done .pct { color: #ffe6a3; }
-body.state-done .stage { color: #f2c14e; }
-body.state-done .arc,
-body.state-done .arc-glow { stroke: #ffe6a3; }
-body.state-done .ticks line.on { stroke: #ffd77a; }
-body.state-done .ticks line.lead { stroke: #fff3cf; }
-body.state-done .dial { -webkit-animation: pop 0.9s ease-out 1; animation: pop 0.9s ease-out 1; }
-
-body.state-error .pct { color: #ff8f7a; }
-body.state-error .stage { color: #e0a294; }
-body.state-error .arc { stroke: #ff6f5a; }
-body.state-error .arc-glow { stroke: #ff6f5a; }
-body.state-error .ticks line.on { stroke: rgba(255, 111, 90, 0.55); }
-body.state-error .ticks line.lead { stroke: #ffb3a5; }
-
-@-webkit-keyframes pop {
-    0%   { -webkit-transform: scale(1); }
-    30%  { -webkit-transform: scale(1.045); }
-    100% { -webkit-transform: scale(1); }
-}
-@keyframes pop {
-    0%   { transform: scale(1); }
-    30%  { transform: scale(1.045); }
-    100% { transform: scale(1); }
+.again:hover, .again:focus {
+    background-color: #1a0505;
+    outline: none;
 }
 
-/* ---------- TV ---------- */
+/* ---------- Mode & State Colors ---------- */
+
+body.mode-cache { color: #00e5ff; }
+body.mode-cache .term { border-color: #1f2937; cursor: default; }
+body.mode-cache.state-run .term { border-color: #00e5ff; }
+
+body.state-done { color: #50fa7b; }
+body.state-done .term { border-color: #50fa7b; }
+body.state-done .term-sub { color: #50fa7b; }
+
+body.state-error { color: #ff5555; }
+body.state-error .term { border-color: #ff5555; }
+body.state-error .term-sub { color: #fca5a5; }
+
+/* ---------- TV (1080p / 4K) ---------- */
 
 @media (min-width: 1500px) {
-    .dial { width: 500px; height: 500px; }
-    .dial-glow { top: -70px; left: -70px; width: 640px; height: 640px; }
-    .pct { font-size: 126px; }
-    .pct i { font-size: 27px; }
-    .stage { margin-top: 22px; font-size: 18px; }
-    .brand { margin-bottom: 40px; }
-    .brand-mark { font-size: 17px; letter-spacing: 12px; margin-left: 12px; }
+    .term { max-width: 560px; padding: 30px 34px; border-width: 2px; }
+    .term-head { font-size: 15px; margin-bottom: 18px; }
+    .term-cmd { font-size: 23px; margin-bottom: 18px; }
+    .term-bar { font-size: 24px; letter-spacing: 3px; }
+    .term-sub { font-size: 15px; margin-top: 18px; padding-top: 15px; }
+    .again { font-size: 16px; padding: 12px 28px; }
 }
 
-/* ---------- Small screens ---------- */
+/* ---------- Small Screens ---------- */
 
-@media (max-width: 470px), (max-height: 620px) {
-    .brand { margin-bottom: 22px; }
-    .brand-mark { font-size: 13px; letter-spacing: 7px; margin-left: 7px; }
-    .dial { width: 286px; height: 286px; }
-    .dial-glow { top: -50px; left: -50px; width: 386px; height: 386px; }
-    .pct { font-size: 74px; }
-    .pct i { font-size: 18px; }
-    .stage { margin-top: 12px; font-size: 13.5px; }
-    .foot { bottom: 16px; font-size: 10px; }
-    .again { bottom: 46px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    body.state-done .dial {
-        -webkit-animation: none !important;
-        animation: none !important;
-    }
+@media (max-width: 470px) {
+    .term { padding: 16px; }
+    .term-head { font-size: 11px; }
+    .term-cmd { font-size: 15px; }
+    .term-bar { font-size: 15px; letter-spacing: 1px; }
+    .term-sub { font-size: 11px; }
 }
