@@ -1,0 +1,273 @@
+/* Activation screen — single-purpose console UI.
+   Block/table layout only (no grid, no flex, no CSS vars) so it also renders on
+   the old WebKit inside the PS4 browser. */
+
+* { box-sizing: border-box; }
+
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    background: #05070b;
+    background: -webkit-radial-gradient(50% 38%, circle, #0b1424 0%, #05070b 62%);
+    background: radial-gradient(circle at 50% 38%, #0b1424 0%, #05070b 62%);
+    color: #f2f6fc;
+    font-family: "Segoe UI", "SST Arabic", "Noto Naskh Arabic", Tahoma, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    text-align: center;
+}
+
+.hidden { display: none !important; }
+
+/* ---- Top bar: firmware + chain, diagnostics only ---- */
+
+.bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 54px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.bar span {
+    position: absolute;
+    top: 19px;
+    max-width: 40%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: #64748b;
+    unicode-bidi: isolate;
+}
+
+.bar span:first-child { right: 26px; }
+.bar span:last-child  { left: 26px; }
+
+/* ---- Centered composition: gauge + pipeline ---- */
+
+.stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: table;
+}
+
+.stage-in {
+    display: table-cell;
+    vertical-align: middle;
+    text-align: center;
+    padding: 72px 16px 44px;
+}
+
+.wrap {
+    position: relative;
+    display: inline-block;
+    width: 340px;
+    height: 340px;
+}
+
+.gauge {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+.ticks, .ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.ticks line {
+    stroke: rgba(255, 255, 255, 0.12);
+    stroke-width: 1.6;
+}
+
+.ticks line.on { stroke: #2f86ff; opacity: 0.5; }
+.ticks line.lead { stroke: #bfe2ff; opacity: 1; }
+
+.ring { -webkit-transform: rotate(-90deg); transform: rotate(-90deg); }
+
+.track {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.06);
+    stroke-width: 3;
+}
+
+.arc {
+    fill: none;
+    stroke: #2f86ff;
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+/* ---- Readout inside the gauge ---- */
+
+.face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: table;
+}
+
+.face-in {
+    display: table-cell;
+    vertical-align: middle;
+    text-align: center;
+}
+
+.num {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-size: 92px;
+    font-weight: 300;
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-feature-settings: "tnum" 1;
+    font-feature-settings: "tnum" 1;
+}
+
+.sig {
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: #64748b;
+    margin-left: 2px;
+}
+
+.cap {
+    margin-top: 16px;
+    font-size: 17px;
+    font-weight: 400;
+    color: #94a5ba;
+    min-height: 24px;
+}
+
+/* ---- Pipeline: the three real stages ---- */
+
+.steps {
+    display: inline-block;
+    margin: 34px auto 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0;
+}
+
+.steps li {
+    display: inline-block;
+    margin: 0 14px;
+    font-size: 13px;
+    color: #4e5f74;
+}
+
+.steps i {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 7px;
+    border: 1px solid #33445a;
+    border-radius: 50%;
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
+}
+
+.steps li span { vertical-align: middle; }
+
+.steps li.now { color: #dce8f7; }
+.steps li.now i { border-color: #2f86ff; background: #2f86ff; }
+
+.steps li.did { color: #7f8fa4; }
+.steps li.did i { border-color: #6f8098; background: #6f8098; }
+
+/* ---- Retry ---- */
+
+.again {
+    position: absolute;
+    left: 50%;
+    bottom: 34px;
+    margin-left: -62px;
+    width: 124px;
+    height: 38px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 4px;
+    background: transparent;
+    color: #dce8f7;
+    font-family: inherit;
+    font-size: 13.5px;
+    cursor: pointer;
+}
+
+.again:hover { border-color: rgba(47, 134, 255, 0.8); }
+
+/* ---- States ---- */
+
+body.state-run .num { color: #f2f6fc; }
+
+body.state-done .arc,
+body.state-done .ticks line.on,
+body.state-done .ticks line.lead { stroke: #2fd07f; }
+body.state-done .num { color: #2fd07f; }
+body.state-done .cap { color: #6fd8a7; }
+body.state-done .gauge { -webkit-animation: pulse 1.1s ease-out 1; animation: pulse 1.1s ease-out 1; }
+
+body.state-error .arc { stroke: #ff5a6e; }
+body.state-error .ticks line.on,
+body.state-error .ticks line.lead { stroke: #ff5a6e; }
+body.state-error .num { color: #ff5a6e; }
+body.state-error .cap { color: #f2a0ab; }
+
+@-webkit-keyframes pulse {
+    0%   { -webkit-transform: scale(1); }
+    26%  { -webkit-transform: scale(1.035); }
+    100% { -webkit-transform: scale(1); }
+}
+@keyframes pulse {
+    0%   { transform: scale(1); }
+    26%  { transform: scale(1.035); }
+    100% { transform: scale(1); }
+}
+
+/* ---- Large screens / TV ---- */
+
+@media (min-width: 1500px) {
+    .wrap { width: 440px; height: 440px; }
+    .num  { font-size: 118px; }
+    .sig  { font-size: 27px; }
+    .cap  { margin-top: 20px; font-size: 19px; }
+    .steps { margin-top: 42px; }
+    .steps li { margin: 0 18px; font-size: 14px; }
+    .bar span { font-size: 13.5px; }
+}
+
+/* ---- Small screens ---- */
+
+@media (max-width: 430px), (max-height: 600px) {
+    .stage-in { padding: 64px 12px 36px; }
+    .wrap { width: 276px; height: 276px; }
+    .num  { font-size: 74px; }
+    .sig  { font-size: 19px; }
+    .cap  { margin-top: 12px; font-size: 15px; }
+    .steps { margin-top: 26px; }
+    .steps li { margin: 0 9px; font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.state-done .gauge { -webkit-animation: none; animation: none; }
+}

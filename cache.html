@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+    <title>تفعيل PS4 — تحميل الكاش</title>
+    <meta name="theme-color" content="#05070b">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%232f86ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%232f86ff'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./includes/css/activator.css">
+</head>
+
+<body class="state-boot">
+    <header class="bar"><span id="fwMeta">—</span><span id="chainMeta">كاش</span></header>
+
+    <div class="stage">
+        <div class="stage-in">
+            <div class="wrap">
+                <div class="gauge">
+                    <svg class="ticks" id="ticks" viewBox="0 0 340 340" aria-hidden="true"></svg>
+                    <svg class="ring" viewBox="0 0 340 340" aria-hidden="true">
+                        <circle class="track" cx="170" cy="170" r="132"></circle>
+                        <circle class="arc" id="arc" cx="170" cy="170" r="132"></circle>
+                    </svg>
+                    <div class="face">
+                        <div class="face-in">
+                            <div class="num"><span id="pct">0</span><span class="sig">%</span></div>
+                            <div class="cap" id="label" aria-live="polite">تحميل الكاش</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <ol class="steps" id="steps">
+                <li data-step="cache" class="now"><i></i><span>الكاش</span></li>
+                <li data-step="exploit"><i></i><span>الاستغلال</span></li>
+                <li data-step="hen"><i></i><span>GoldHEN</span></li>
+            </ol>
+        </div>
+    </div>
+
+    <button class="again hidden" id="retry" type="button">إعادة</button>
+
+    <iframe id="cacheFrame" src="about:blank" style="display:none"></iframe>
+
+    <script src="./includes/js/storage.js"></script>
+    <script src="./includes/js/testMode.js"></script>
+    <script src="./includes/js/firmware.js"></script>
+    <script>
+        (function () {
+            var TICKS = 72;
+            var CIRC = 2 * Math.PI * 132;
+            var C = 170;
+
+            var el = {
+                arc: document.getElementById('arc'),
+                pct: document.getElementById('pct'),
+                label: document.getElementById('label'),
+                ticks: document.getElementById('ticks'),
+                retry: document.getElementById('retry'),
+                fw: document.getElementById('fwMeta'),
+                steps: document.getElementById('steps')
+            };
+            var frame = document.getElementById('cacheFrame');
+
+            var state = 'run';
+            var shown = 0;
+            var target = 0;
+            var lastTicks = -1;
+            var finished = false;
+            var nodes = [];
+
+            for (var i = 0; i < TICKS; i++) {
+                var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', C);
+                line.setAttribute('y1', C - 152);
+                line.setAttribute('x2', C);
+                line.setAttribute('y2', C - 142);
+                line.setAttribute('transform', 'rotate(' + (i * (360 / TICKS)) + ' ' + C + ' ' + C + ')');
+                el.ticks.appendChild(line);
+                nodes.push(line);
+            }
+
+            function paint() {
+                el.pct.textContent = String(Math.round(shown));
+                el.arc.setAttribute('stroke-dasharray', CIRC.toFixed(1));
+                el.arc.setAttribute('stroke-dashoffset', (CIRC * (1 - shown / 100)).toFixed(1));
+
+                var filled = Math.round(shown / 100 * TICKS);
+                if (filled !== lastTicks) {
+                    for (var j = 0; j < TICKS; j++) {
+                        nodes[j].setAttribute('class', j < filled ? 'on' : (j === filled ? 'lead' : ''));
+                    }
+                    lastTicks = filled;
+                }
+            }
+
+            function stage(percent, text) {
+                if (percent > target) target = percent;
+                if (text) el.label.textContent = text;
+            }
+
+            window.setInterval(function () {
+                if (shown >= target) return;
+                shown += Math.max(0.4, (target - shown) * 0.12);
+                if (shown > target) shown = target;
+                paint();
+            }, 55);
+            paint();
+
+            function done(text, delay) {
+                if (finished) return;
+                finished = true;
+                target = 100;
+                stage(100, text);
+                el.steps.querySelector('[data-step="cache"]').className = 'did';
+                window.setTimeout(function () { window.location.replace(mainPage); }, delay);
+            }
+
+            function fail() {
+                finished = true;
+                state = 'error';
+                document.body.className = 'state-error';
+                el.label.textContent = 'تعذّر تحميل الكاش';
+                el.retry.className = 'again';
+            }
+
+            var fwVersion = getPs4FwVersion();
+            el.fw.textContent = fwVersion ? ('النظام ' + fwVersion) : 'النظام —';
+
+            window.addEventListener('message', function (event) {
+                var data = event.data;
+                if (!data || !data.type) return;
+                if (finished) return;
+
+                if (data.type === 'CACHE_CHECKING') {
+                    stage(8, 'فحص النسخة');
+
+                } else if (data.type === 'CACHE_DOWNLOADING') {
+                    stage(14, 'تحميل الملفات');
+
+                } else if (data.type === 'CACHE_PROGRESS') {
+                    if (data.percent >= 0) stage(Math.max(14, Math.min(97, data.percent)), 'تحميل الكاش');
+                    else stage(45, 'تحميل الكاش');
+
+                } else if (data.type === 'CACHE_COMPLETE') {
+                    done('اكتمل التحميل', 900);
+
+                } else if (data.type === 'CACHE_UPDATED') {
+                    done('تم التحديث', 900);
+
+                } else if (data.type === 'CACHE_UP_TO_DATE') {
+                    done('جاهز', 500);
+
+                } else if (data.type === 'CACHE_ERROR') {
+                    fail();
+                }
+            }, false);
+
+            el.retry.onclick = function () { window.location.reload(); };
+
+            document.body.className = 'state-run';
+
+            if (window.applicationCache) {
+                frame.src = getCachePage(fwVersion);
+            } else {
+                // Browsers without AppCache (desktop) have nothing to prepare.
+                window.location.replace(mainPage);
+            }
+        })();
+    </script>
+</body>
+
+</html>
