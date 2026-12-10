@@ -12,7 +12,7 @@
     window.NO_AUTO_RELOAD = true;
 
     var BLOCKS = 10;
-    var CACHE_FLAG = 'gt_cached_v40';
+    var CACHE_FLAG = 'gt_cached_v41';
 
     var el = {
         bar: document.getElementById('barBlocks'),

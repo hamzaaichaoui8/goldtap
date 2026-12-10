@@ -111,14 +111,19 @@ html, body {
     margin: 18px auto 0;
     padding: 10px 22px;
     min-height: 44px;
+    min-width: 160px;
     background-color: #000000;
     border: 1px solid #ff5555;
     color: #ff5555;
     font-family: inherit;
     font-size: 13px;
     font-weight: 700;
+    line-height: 22px;
     letter-spacing: 1px;
+    text-align: center;
     cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .again:hover, .again:focus {
