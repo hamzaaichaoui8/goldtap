@@ -12,7 +12,7 @@
     window.NO_AUTO_RELOAD = true;
 
     var BLOCKS = 10;
-    var CACHE_FLAG = 'gt_cached_v37';
+    var CACHE_FLAG = 'gt_cached_v38';
 
     var el = {
         bar: document.getElementById('barBlocks'),
@@ -43,7 +43,6 @@
     /* ---- nexHEN (opt-in, offered only after a successful activation) ---- */
 
     var NEX_PATH = './includes/payloads/HEN/nexHEN-ps4.bin';
-    var nexBuf = null;
     var nexBusy = false;
 
     /* ---- Zero-bloat ASCII block meter ---- */
@@ -266,165 +265,43 @@
         if (el.nex) el.nex.className = 'again nex';
     }
 
-    /* One on-demand fetch: a single buffer in memory, live progress, hard timeout. */
-    function downloadNex(done) {
-        var req = new XMLHttpRequest();
-        var finished = false;
-        var timer = window.setTimeout(function () { finish(null); }, 20000);
+    /* nexHEN goes straight into the kernel through the engine's own loader:
+       the exact path it uses for GoldHEN. No HTTP, no binloader. */
+    function runNex() {
+        if (nexBusy || !running) return;
+        nexBusy = true;
+        if (el.nex) el.nex.className = 'again nex hidden';
 
-        function finish(buf) {
-            if (finished) return;
-            finished = true;
-            window.clearTimeout(timer);
-            done(buf);
-        }
-
-        req.onprogress = function (event) {
-            if (!event || !event.lengthComputable || !event.total) return;
-            var pct = Math.round((event.loaded / event.total) * 100);
-            setPrompt('SENDING_NEXHEN...', 'STATUS: DOWNLOADING PAYLOAD ' + pct + '%');
-        };
-        req.onload = function () {
-            finish((req.status === 200 || req.status === 304) ? req.response : null);
-        };
-        req.onerror = function () { finish(null); };
-        try {
-            req.open('GET', NEX_PATH, true);
-            req.responseType = 'arraybuffer';
-            req.send();
-        } catch (e) {
-            finish(null);
-        }
-    }
-
-    /* Reachability probe: a no-cors request resolves on any HTTP answer,
-       and rejects only when nothing is listening. */
-    function canReach(url, done) {
-        if (!window.fetch) { done(null); return; }
-        var finished = false;
-        var timer = window.setTimeout(function () { finish(null); }, 4000);
-
-        function finish(value) {
-            if (finished) return;
-            finished = true;
-            window.clearTimeout(timer);
-            done(value);
-        }
-
-        try {
-            fetch(url, { method: 'GET', mode: 'no-cors', cache: 'no-store' })
-                .then(function () { finish(true); })
-                .catch(function () { finish(false); });
-        } catch (e) {
-            finish(false);
-        }
-    }
-
-    /* no-cors POST: the payload lands even when the loader sends no CORS headers. */
-    function postNex(url, buf, done) {
-        if (!window.fetch) {
-            xhrPostNex(url, buf, done);
+        if (typeof load_payload !== 'function') {
+            nexBusy = false;
+            setPrompt('NEXHEN_NEEDS_ENGINE', 'STATUS: RESTART THE CONSOLE, THEN OPEN THIS PAGE');
+            if (el.nex) el.nex.className = 'again nex';
             return;
         }
-        var body;
-        try { body = new Blob([buf]); } catch (e) { body = buf; }
-        var finished = false;
-        var timer = window.setTimeout(function () { finish(false, 'TIMEOUT'); }, 25000);
 
-        function finish(ok, why) {
-            if (finished) return;
-            finished = true;
-            window.clearTimeout(timer);
-            done(ok, why);
-        }
-
+        setPrompt('SENDING_NEXHEN...', 'STATUS: LOADING NEXHEN INTO KERNEL');
         try {
-            fetch(url, { method: 'POST', mode: 'no-cors', body: body, cache: 'no-store' })
-                .then(function () { finish(true); })
-                .catch(function () { finish(false, 'BLOCKED'); });
+            storage.session.set('payload_path', NEX_PATH);
+            var job = load_payload();
+            if (job && typeof job.then === 'function') {
+                job.then(function () { afterNex(true); }, function () { afterNex(false); });
+            } else {
+                window.setTimeout(function () { afterNex(true); }, 1500);
+            }
         } catch (e) {
-            finish(false, 'BLOCKED');
+            afterNex(false);
         }
     }
 
-    /* Fallback for browsers without fetch(). */
-    function xhrPostNex(url, buf, done) {
-        var req = new XMLHttpRequest();
-        var finished = false;
-        var timer = window.setTimeout(function () { finish(false, 'TIMEOUT'); }, 15000);
-
-        function finish(ok, why) {
-            if (finished) return;
-            finished = true;
-            window.clearTimeout(timer);
-            done(ok, why);
-        }
-
-        req.onload = function () {
-            finish(req.status === 200 || req.status === 202, 'HTTP_' + req.status);
-        };
-        req.onerror = function () { finish(false, 'BLOCKED'); };
-        try {
-            req.open('POST', url, true);
-            req.send(buf);
-        } catch (e) {
-            finish(false, 'BLOCKED');
-        }
-    }
-
-    function reasonText(why) {
-        if (why === 'FETCH_FAILED') return 'PAYLOAD DOWNLOAD FAILED';
-        if (why === 'NO_BINLOADER') return 'NO BINLOADER ON 9090 — ENABLE IT IN GOLDHEN';
-        if (why === 'BLOCKED') return 'CONNECTION BLOCKED BY THE BROWSER';
-        if (why === 'TIMEOUT') return 'BINLOADER NO RESPONSE';
-        if (why && why.indexOf('HTTP_') === 0) return 'BINLOADER SAID HTTP ' + why.slice(5);
-        return 'UNKNOWN ERROR';
-    }
-
-    function afterNex(ok, why) {
+    function afterNex(ok) {
         if (ok) {
             setPrompt('NEXHEN_LOADED [OK]', 'STATUS: NEXHEN COMPLETE — HALTED');
             flashBox();
             return;
         }
         nexBusy = false;
-        setPrompt('NEXHEN_FAILED [' + (why || 'ERROR') + ']', 'STATUS: ' + reasonText(why));
+        setPrompt('NEXHEN_FAILED', 'STATUS: KERNEL LOAD FAILED — TAP TO RETRY');
         if (el.nex) el.nex.className = 'again nex';
-    }
-
-    function runNex() {
-        if (nexBusy || !running) return;
-        nexBusy = true;
-        if (el.nex) el.nex.className = 'again nex hidden';
-
-        var ip = (typeof user !== 'undefined' && user.ip) ? user.ip : '127.0.0.1';
-        var url = 'http://' + ip + ':9090/';
-
-        function sendIt(buf) {
-            setPrompt('SENDING_NEXHEN...', 'STATUS: PUSHING TO PORT 9090');
-            postNex(url, buf, afterNex);
-        }
-
-        setPrompt('SENDING_NEXHEN...', 'STATUS: CHECKING BINLOADER');
-        canReach(url, function (reachable) {
-            if (reachable === false) {
-                afterNex(false, 'NO_BINLOADER');
-                return;
-            }
-            if (nexBuf) {
-                sendIt(nexBuf);
-                return;
-            }
-            setPrompt('SENDING_NEXHEN...', 'STATUS: DOWNLOADING PAYLOAD 0%');
-            downloadNex(function (buf) {
-                if (!buf) {
-                    afterNex(false, 'FETCH_FAILED');
-                    return;
-                }
-                nexBuf = buf;
-                sendIt(buf);
-            });
-        });
     }
 
     /* ---- Flow ---- */
