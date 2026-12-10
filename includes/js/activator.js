@@ -35,7 +35,7 @@
     var autoRetry = storage.getBoolean('autoJbRetry', true);    // retry after a failure
     var retryDelay = storage.getNumber('autoJbTimer', 0);       // seconds between retries
     var reloadAfter = storage.getBoolean('reloadAfterJb', true); // reload once activated
-    var alreadyDone = storage.session.getBoolean('jbDone', false);
+    var alreadyDone = storage.getBoolean('jbDone', false) || storage.session.getBoolean('jbDone', false);
 
     /* ---- Dial ---- */
 
@@ -154,6 +154,14 @@
 
     function onLog(text) {
         if (!text) return;
+
+        // The engine says the console is already modified: stop right there,
+        // never inject GoldHEN a second time.
+        if (/Already jailbroken/i.test(text)) {
+            succeed();
+            return;
+        }
+
         if (FAILED.test(text)) {
             fail();
             return;
@@ -228,6 +236,7 @@
         el.retry.className = 'again hidden';
         step('exploit', 'did');
         step('hen', 'did');
+        storage.set('jbDone', true);
         storage.session.set('jbDone', true);
         if (reloadAfter) {
             window.setTimeout(function () { window.location.reload(); }, 4000);
@@ -284,6 +293,7 @@
         if (state === 'ready') start();
         else if (state === 'error') retry();
         else if (state === 'done') {
+            storage.remove('jbDone');
             storage.session.remove('jbDone');
             idle();
         }
