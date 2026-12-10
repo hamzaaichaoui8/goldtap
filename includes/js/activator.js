@@ -13,7 +13,6 @@
 
     var BLOCKS = 10;
     var CACHE_FLAG = 'gt_cached_v34';
-    var ACTIVE_FLAG = 'gt_activated_v1';
 
     var el = {
         bar: document.getElementById('barBlocks'),
@@ -39,13 +38,6 @@
     var autoJb = storage.getBoolean('autoJb', true);
     var autoRetry = storage.getBoolean('autoJbRetry', true);
     var retryDelay = storage.getNumber('autoJbTimer', 0);
-
-    var previouslyActivated = false;
-    try {
-        previouslyActivated = (localStorage.getItem(ACTIVE_FLAG) === '1' || sessionStorage.getItem('jbDone') === '1');
-    } catch (e) {
-        previouslyActivated = storage.session.getBoolean('jbDone', false);
-    }
 
     /* ---- Zero-bloat ASCII block meter ---- */
 
@@ -249,7 +241,6 @@
         paint(true);
         setState('done');
         try {
-            localStorage.setItem(ACTIVE_FLAG, '1');
             sessionStorage.setItem('jbDone', '1');
         } catch (e) {
             storage.session.set('jbDone', true);
@@ -273,7 +264,6 @@
 
     function forceManualActivate() {
         try {
-            localStorage.removeItem(ACTIVE_FLAG);
             sessionStorage.removeItem('jbDone');
         } catch (e) {}
         allowManualReRun = false;
@@ -332,7 +322,7 @@
 
     function idle() {
         setState('ready');
-        setPrompt('PRESS [X] TO RUN', 'STATUS: READY — PRESS [X]');
+        setPrompt('CHECKING_STATUS...', 'STATUS: CHECKING DEVICE');
         target = 0;
         shown = 0;
         paint(true);
@@ -371,14 +361,33 @@
         return;
     }
 
-    /* Instant 0ms check on re-entry: shows ALREADY_ACTIVATED [OK] without running exploit */
-    if (previouslyActivated) {
-        lockActivated(true);
+    if (!running) {
+        idle();
         return;
     }
 
+    /* Verify the real state, then act immediately:
+       loopback answers only while the console is patched.
+       Active -> report ALREADY_ACTIVATED. Inactive -> activate now. */
     idle();
-    if (running && autoJb) {
-        start();
+
+    var verdict = null;
+
+    function decide(isActive) {
+        if (verdict !== null) return;
+        verdict = isActive;
+        if (isActive) {
+            lockActivated(true);
+            return;
+        }
+        if (autoJb) start();
+        else idle();
     }
+
+    checkAlreadyActiveLive(function (isActive) { decide(isActive); });
+
+    /* Safety net: never wait for a press if the probe stalls. */
+    window.setTimeout(function () {
+        if (verdict === null) decide(false);
+    }, 600);
 })();
