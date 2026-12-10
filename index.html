@@ -10,18 +10,18 @@
     <link rel="stylesheet" href="./includes/css/activator.css">
     <script>
         /* Fast path: jump to cache.html ONLY on first uncached visit,
-           and never loop back once cache.html marks gt_cached_v33 or passes ready=1. */
+           and never loop back once cache.html marks gt_cached_v34 or passes ready=1. */
         (function () {
             if (navigator.userAgent.indexOf('PlayStation 4') === -1) return;
             if (/[?&]test=1/.test(window.location.search)) return;
             var hasReadyParam = /[?&]ready=1/.test(window.location.search);
             try {
                 if (hasReadyParam) {
-                    localStorage.setItem('gt_cached_v33', '1');
-                    sessionStorage.setItem('gt_cached_v33', '1');
+                    localStorage.setItem('gt_cached_v34', '1');
+                    sessionStorage.setItem('gt_cached_v34', '1');
                     return;
                 }
-                if (localStorage.getItem('gt_cached_v33') === '1' || sessionStorage.getItem('gt_cached_v33') === '1') {
+                if (localStorage.getItem('gt_cached_v34') === '1' || sessionStorage.getItem('gt_cached_v34') === '1') {
                     return;
                 }
             } catch (e) {
@@ -44,11 +44,11 @@
                     <span class="term-tag">[GOLDTAP // PS4]</span>
                     <span class="term-fw" id="fwMeta"></span>
                 </div>
-                <div class="term-cmd" id="cmd">&gt; CHECKING_STATUS...</div>
+                <div class="term-cmd" id="cmd">&gt; STANDBY</div>
                 <div class="term-bar">
                     <span id="barBlocks">[□□□□□□□□□□]</span><span class="term-bar-pct" id="pct">0%</span>
                 </div>
-                <div class="term-sub" id="label" aria-live="polite">STATUS: PROBING SYSTEM</div>
+                <div class="term-sub" id="label" aria-live="polite">STATUS: INITIALIZING</div>
             </div>
 
             <button class="again hidden" id="retry" type="button">[ RETRY ]</button>
@@ -62,7 +62,6 @@
     <script src="./includes/js/storage.js"></script>
     <script src="./includes/js/testMode.js"></script>
     <script src="./includes/js/firmware.js"></script>
-    <script src="./includes/js/language.js"></script>
     <script src="./includes/js/utilities.js"></script>
     <script src="./includes/js/HENs.js"></script>
     <script src="./includes/js/deliverPayload.js"></script>

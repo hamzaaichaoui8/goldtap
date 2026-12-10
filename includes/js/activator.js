@@ -1,8 +1,9 @@
 /* Activation screen controller — OLED Zero-Bloat Terminal (Design 4 - Pure English).
    Ultra-fast path:
-   1. Zero cache redirect loop (syncs gt_cached_v33 + ?ready=1).
-   2. Live local port probe (127.0.0.1:9090 & 9021) detects already-active state
-      even after closing and reopening the browser, while resetting naturally on reboot.
+   1. Zero cache redirect loop (syncs gt_cached_v34 + ?ready=1).
+   2. Persistent ALREADY_ACTIVATED memory (works over HTTPS and across browser restarts):
+      entering the page again immediately displays ALREADY_ACTIVATED [OK] and halts
+      with a manual [ ACTIVATE AGAIN ] button for cold reboots.
    3. Zero post-activation reload: once active, stops permanently.
    ES5 only for old WebKit compatibility. */
 
@@ -11,7 +12,8 @@
     window.NO_AUTO_RELOAD = true;
 
     var BLOCKS = 10;
-    var CACHE_FLAG = 'gt_cached_v33';
+    var CACHE_FLAG = 'gt_cached_v34';
+    var ACTIVE_FLAG = 'gt_activated_v1';
 
     var el = {
         bar: document.getElementById('barBlocks'),
@@ -28,16 +30,22 @@
     var target = 0;
     var lastPainted = -1;
     var started = false;
+    var allowManualReRun = false;
     var countdownTimer = null;
 
     /* ---- Never auto-reload after activation ---- */
 
     storage.set('reloadAfterJb', false);
-    storage.remove('jbDone');
     var autoJb = storage.getBoolean('autoJb', true);
     var autoRetry = storage.getBoolean('autoJbRetry', true);
     var retryDelay = storage.getNumber('autoJbTimer', 0);
-    var sessionDone = storage.session.getBoolean('jbDone', false);
+
+    var previouslyActivated = false;
+    try {
+        previouslyActivated = (localStorage.getItem(ACTIVE_FLAG) === '1' || sessionStorage.getItem('jbDone') === '1');
+    } catch (e) {
+        previouslyActivated = storage.session.getBoolean('jbDone', false);
+    }
 
     /* ---- Zero-bloat ASCII block meter ---- */
 
@@ -117,7 +125,7 @@
     /* ---- Firmware + chain ---- */
 
     var fw = getPs4FwVersion();
-    if (!fw && devMode) fw = storage.getString('ps4Fw', '9.00');
+    if (!fw && devMode) fw = storage.getString('ps4Fw', '12.52');
     var supported = isFirmwareSupported(fw);
     var chain = storage.getNumber('exploitChain', null);
 
@@ -139,18 +147,18 @@
 
     window.isRtl = function () { return false; };
 
-    /* ---- Progress from engine log ---- */
+    /* ---- Progress from engine log (covers 4.50 - 14.02 including wobkot 12.52) ---- */
 
     var STEPS = [
-        { re: /Loading: /, pct: 40, cmd: 'STAGE_GOLDHEN...', text: 'STATUS: STAGING GOLDHEN' },
-        { re: /Loading .*(implementation|Bundle)|Checking Userland/, pct: 58, cmd: 'USERLAND_EXEC...', text: 'STATUS: RUNNING USERLAND' },
-        { re: /Entrypoint succeeded|Exploit Setup complete|Kernel exploit succeeded/, pct: 78, cmd: 'KERNEL_READY...', text: 'STATUS: PATCHING SYSTEM' },
-        { re: /Injecting payload/, pct: 90, cmd: 'INJECT_GOLDHEN...', text: 'STATUS: INJECTING PAYLOAD' },
-        { re: /Sending the ELF payload/, pct: 96, cmd: 'FINALIZING_HEN...', text: 'STATUS: FINALIZING LOADER' }
+        { re: /Loading: |Environment init started/, pct: 40, cmd: 'STAGE_GOLDHEN...', text: 'STATUS: STAGING GOLDHEN' },
+        { re: /Loading .*(implementation|Bundle)|Checking Userland|Found .* syscalls/, pct: 60, cmd: 'USERLAND_EXEC...', text: 'STATUS: RUNNING USERLAND' },
+        { re: /Entrypoint succeeded|Exploit Setup complete|Kernel exploit succeeded|Achieved kernel ARW|AFTERGLOW/, pct: 80, cmd: 'KERNEL_READY...', text: 'STATUS: PATCHING SYSTEM' },
+        { re: /Injecting payload|Created bin thread/, pct: 92, cmd: 'INJECT_GOLDHEN...', text: 'STATUS: INJECTING GOLDHEN' },
+        { re: /Sending the ELF payload|bin returned/, pct: 97, cmd: 'FINALIZING_HEN...', text: 'STATUS: FINALIZING LOADER' }
     ];
 
     var ALREADY_ACTIVE_RE = /Already jailbroken|already patched/i;
-    var FAILED_RE = /Error|error occured|is not defined|Script load failed|Failed to connect|Unsupported platform/i;
+    var FAILED_RE = /Error|error occured|is not defined|Script load failed|Failed to connect|Unsupported platform|\b-\b.*Failed/i;
 
     function onLog(text) {
         if (!text) return;
@@ -212,86 +220,16 @@
         };
     }
 
-    /* ---- Live local probe: detects active GoldHEN / ElfLdr even after closing browser ---- */
-
-    function probeLocalEndpoint(url, method, timeoutMs, cb) {
-        var doneFlag = false;
-        var timer = window.setTimeout(function () {
-            if (doneFlag) return;
-            doneFlag = true;
-            cb(false);
-        }, timeoutMs);
-
-        function finish(ok) {
-            if (doneFlag) return;
-            doneFlag = true;
-            window.clearTimeout(timer);
-            cb(ok);
-        }
-
-        if (typeof window.fetch === 'function') {
-            try {
-                window.fetch(url, { method: method, mode: 'no-cors', cache: 'no-store' }).then(function () {
-                    finish(true);
-                }, function () {
-                    finish(false);
-                });
-                return;
-            } catch (e) {}
-        }
-
-        try {
-            var xhr = new XMLHttpRequest();
-            xhr.open(method, url, true);
-            xhr.timeout = timeoutMs;
-            xhr.onload = function () { finish(true); };
-            xhr.onerror = function () { finish(xhr.status > 0); };
-            xhr.ontimeout = function () { finish(false); };
-            xhr.send();
-        } catch (e2) {
-            finish(false);
-        }
-    }
-
-    function checkAlreadyActiveLive(callback) {
-        if (devMode && /[?&]mockActive=1/.test(window.location.search)) {
-            callback(true);
-            return;
-        }
-        if (!isPS4) {
-            callback(false);
-            return;
-        }
-
-        var pending = 2;
-        var resolved = false;
-
-        function onPortResult(isAlive) {
-            if (resolved) return;
-            if (isAlive) {
-                resolved = true;
-                callback(true);
-                return;
-            }
-            pending--;
-            if (pending <= 0) {
-                resolved = true;
-                callback(false);
-            }
-        }
-
-        probeLocalEndpoint('http://127.0.0.1:9090/status', 'GET', 220, onPortResult);
-        probeLocalEndpoint('http://127.0.0.1:9021/', 'GET', 220, onPortResult);
-    }
-
     /* ---- Flow ---- */
 
     function start() {
         if (started || state === 'done' || !running) return;
         started = true;
+        allowManualReRun = false;
         stopCountdown();
+        if (el.retry) el.retry.className = 'again hidden';
         setState('run');
-        stage(28, 'INIT_GOLDHEN...', 'STATUS: EXECUTING FAST BOOT');
+        stage(25, 'INIT_GOLDHEN...', 'STATUS: EXECUTING FAST BOOT');
         user.blockJailbreak = true;
         user.currentJbFlavor = 'GoldHEN';
         chooseHEN();
@@ -303,26 +241,59 @@
         jailbreak();
     }
 
-    function lockActivated(wasAlreadyActive) {
+    function lockActivated(isReEntry) {
         stopCountdown();
         started = true;
         target = 100;
         shown = 100;
         paint(true);
         setState('done');
-        setPrompt(
-            wasAlreadyActive ? 'SYSTEM_ALREADY_ACTIVE [OK]' : 'GOLDHEN_LOADED [OK]',
-            wasAlreadyActive ? 'STATUS: ALREADY MODIFIED — HALTED' : 'STATUS: ACTIVATION COMPLETE — HALTED'
-        );
-        if (el.retry) el.retry.className = 'again hidden';
-        if (el.gauge) el.gauge.style.cursor = 'default';
-        storage.session.set('jbDone', true);
+        try {
+            localStorage.setItem(ACTIVE_FLAG, '1');
+            sessionStorage.setItem('jbDone', '1');
+        } catch (e) {
+            storage.session.set('jbDone', true);
+        }
+
+        if (isReEntry) {
+            allowManualReRun = true;
+            setPrompt('ALREADY_ACTIVATED [OK]', 'STATUS: PREVIOUSLY ACTIVATED — HALTED');
+            if (el.retry) {
+                el.retry.textContent = '[ ACTIVATE AGAIN ]';
+                el.retry.className = 'again';
+            }
+            if (el.gauge) el.gauge.style.cursor = 'pointer';
+        } else {
+            allowManualReRun = false;
+            setPrompt('GOLDHEN_LOADED [OK]', 'STATUS: ACTIVATION COMPLETE — HALTED');
+            if (el.retry) el.retry.className = 'again hidden';
+            if (el.gauge) el.gauge.style.cursor = 'default';
+        }
+    }
+
+    function forceManualActivate() {
+        try {
+            localStorage.removeItem(ACTIVE_FLAG);
+            sessionStorage.removeItem('jbDone');
+        } catch (e) {}
+        allowManualReRun = false;
+        started = false;
+        target = 0;
+        shown = 0;
+        paint(true);
+        if (el.retry) {
+            el.retry.textContent = '[ RETRY ]';
+            el.retry.className = 'again hidden';
+        }
+        setState('ready');
+        start();
     }
 
     function fail() {
         if (state === 'done') return;
         setState('error');
         setPrompt('ACTIVATION_FAILED [RETRY]', 'STATUS: EXECUTION FAILED');
+        if (el.retry) el.retry.textContent = '[ RETRY ]';
         if (autoRetry && running && !devMode) scheduleRetry();
         else if (el.retry) el.retry.className = 'again';
     }
@@ -369,13 +340,15 @@
 
     if (el.gauge) {
         el.gauge.onclick = function () {
-            if (state === 'done') return;
+            if (state === 'done') {
+                if (allowManualReRun) forceManualActivate();
+                return;
+            }
             if (state === 'ready') start();
             else if (state === 'error') retry();
         };
 
         el.gauge.onkeydown = function (event) {
-            if (state === 'done') return false;
             if (event.keyCode === 13 || event.keyCode === 32) {
                 el.gauge.onclick();
                 return false;
@@ -385,7 +358,8 @@
 
     if (el.retry) {
         el.retry.onclick = function () {
-            if (state === 'error') retry();
+            if (state === 'done' && allowManualReRun) forceManualActivate();
+            else if (state === 'error') retry();
         };
     }
 
@@ -397,19 +371,14 @@
         return;
     }
 
-    if (sessionDone) {
+    /* Instant 0ms check on re-entry: shows ALREADY_ACTIVATED [OK] without running exploit */
+    if (previouslyActivated) {
         lockActivated(true);
         return;
     }
 
-    checkAlreadyActiveLive(function (isActive) {
-        if (isActive) {
-            lockActivated(true);
-            return;
-        }
-        idle();
-        if (running && autoJb) {
-            start();
-        }
-    });
+    idle();
+    if (running && autoJb) {
+        start();
+    }
 })();

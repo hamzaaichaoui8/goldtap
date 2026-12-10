@@ -104,7 +104,7 @@ html, body {
     min-height: 28px;
 }
 
-/* ---------- Retry Button ---------- */
+/* ---------- Action / Retry Button ---------- */
 
 .again {
     display: inline-block;
@@ -124,6 +124,15 @@ html, body {
 .again:hover, .again:focus {
     background-color: #1a0505;
     outline: none;
+}
+
+body.state-done .again {
+    border-color: #2ea043;
+    color: #50fa7b;
+}
+
+body.state-done .again:hover, body.state-done .again:focus {
+    background-color: #051a0a;
 }
 
 /* ---------- Mode & State Colors ---------- */
