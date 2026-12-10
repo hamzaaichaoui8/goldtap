@@ -12,7 +12,7 @@
     window.NO_AUTO_RELOAD = true;
 
     var BLOCKS = 10;
-    var CACHE_FLAG = 'gt_cached_v41';
+    var CACHE_FLAG = 'gt_cached_v42';
 
     var el = {
         bar: document.getElementById('barBlocks'),
@@ -21,7 +21,6 @@
         label: document.getElementById('label'),
         gauge: document.getElementById('gauge'),
         retry: document.getElementById('retry'),
-        nex: document.getElementById('nexhen'),
         fw: document.getElementById('fwMeta')
     };
 
@@ -44,6 +43,7 @@
 
     var NEX_PATH = './includes/payloads/HEN/nexHEN-ps4.bin';
     var nexBusy = false;
+    var nexReady = false;   /* GoldHEN is up: a tap on the box loads nexHEN */
 
     /* ---- Zero-bloat ASCII block meter ---- */
 
@@ -262,7 +262,8 @@
     }
 
     function showNex() {
-        if (el.nex) el.nex.className = 'again nex';
+        nexReady = true;
+        setPrompt(null, 'STATUS: ACTIVATION COMPLETE — TAP BOX FOR NEXHEN');
     }
 
     /* nexHEN goes straight into the kernel through the engine's own loader:
@@ -270,12 +271,12 @@
     function runNex() {
         if (nexBusy || !running) return;
         nexBusy = true;
-        if (el.nex) el.nex.className = 'again nex hidden';
+        nexReady = false;
 
         if (typeof load_payload !== 'function') {
             nexBusy = false;
+            nexReady = true;
             setPrompt('NEXHEN_NEEDS_ENGINE', 'STATUS: RESTART THE CONSOLE, THEN OPEN THIS PAGE');
-            if (el.nex) el.nex.className = 'again nex';
             return;
         }
 
@@ -295,16 +296,17 @@
     }
 
     function afterNex(ok) {
-        if (ok) {
-            nexBusy = false;
-            try { sessionStorage.setItem('jbDone', '1'); } catch (e) {}
-            setPrompt('NEXHEN_LOADED [OK]', 'STATUS: NEXHEN COMPLETE — HALTED');
-            flashBox();
-            return;
-        }
         nexBusy = false;
-        setPrompt('NEXHEN_FAILED', 'STATUS: KERNEL LOAD FAILED — TAP TO RETRY');
-        if (el.nex) el.nex.className = 'again nex';
+        if (ok) {
+            try { sessionStorage.setItem('jbDone', '1'); } catch (e) {}
+            flashBox();
+        }
+        /* The label always names what the next tap does. */
+        nexReady = !ok;
+        allowManualReRun = ok;
+        setPrompt(ok ? 'NEXHEN_LOADED [OK]' : 'NEXHEN_FAILED', ok
+            ? 'STATUS: NEXHEN COMPLETE — TAP BOX TO RE-ACTIVATE'
+            : 'STATUS: KERNEL LOAD FAILED — TAP BOX TO RETRY');
     }
 
     /* ---- Flow ---- */
@@ -316,8 +318,8 @@
         allowManualReRun = false;
         stopCountdown();
         if (el.retry) el.retry.className = 'again hidden';
-        if (el.nex) el.nex.className = 'again nex hidden';
         nexBusy = false;
+        nexReady = false;
         setState('run');
         stage(25, 'INIT_GOLDHEN...', 'STATUS: EXECUTING FAST BOOT');
         user.blockJailbreak = true;
@@ -347,20 +349,15 @@
 
         if (isReEntry) {
             allowManualReRun = true;
-            setPrompt('ALREADY_ACTIVATED [OK]', 'STATUS: PREVIOUSLY ACTIVATED — HALTED');
-            if (el.retry) {
-                el.retry.textContent = '[ ACTIVATE AGAIN ]';
-                el.retry.className = 'again';
-            }
-            if (el.gauge) el.gauge.style.cursor = 'pointer';
+            nexReady = false;
+            setPrompt('ALREADY_ACTIVATED [OK]', 'STATUS: PREVIOUSLY ACTIVATED — TAP BOX TO RE-ACTIVATE');
         } else {
             allowManualReRun = false;
-            setPrompt('GOLDHEN_LOADED [OK]', 'STATUS: ACTIVATION COMPLETE — HALTED');
             if (el.retry) el.retry.className = 'again hidden';
-            if (el.gauge) el.gauge.style.cursor = 'default';
             flashBox();
+            showNex();   /* sets nexReady + "TAP BOX FOR NEXHEN" */
         }
-        showNex();
+        if (el.retry) el.retry.className = 'again hidden';
     }
 
     function forceManualActivate() {
@@ -378,8 +375,8 @@
             el.retry.textContent = '[ RETRY ]';
             el.retry.className = 'again hidden';
         }
-        if (el.nex) el.nex.className = 'again nex hidden';
         nexBusy = false;
+        nexReady = false;
         setState('ready');
         start();
     }
@@ -433,10 +430,12 @@
         paint(true);
     }
 
+    /* The box is the only reliable label surface on PS4, so the box is the button. */
     if (el.gauge) {
         el.gauge.onclick = function () {
             if (state === 'done') {
-                if (allowManualReRun) forceManualActivate();
+                if (nexReady) runNex();
+                else if (allowManualReRun) forceManualActivate();
                 return;
             }
             if (state === 'ready') start();
@@ -448,13 +447,6 @@
                 el.gauge.onclick();
                 return false;
             }
-        };
-    }
-
-    if (el.nex) {
-        el.nex.onclick = function (event) {
-            if (event && event.stopPropagation) event.stopPropagation();
-            runNex();
         };
     }
 
