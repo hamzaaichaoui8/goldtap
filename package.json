@@ -1,7 +1,7 @@
 {
-  "name": "WebKitty",
+  "name": "goldtap",
   "version": "1.5.1",
-  "description": "A web interface to jailbreak your PS4",
+  "description": "One-tap PS4 activation host",
   "main": "index.html",
   "scripts": {
     "build": "babel includes/js/jailbreak.js --out-file includes/js/jailbreak-legacy.js --presets=@babel/preset-env",
