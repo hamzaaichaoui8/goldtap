@@ -7,3 +7,6 @@
 - 🛡️ Stable and reliable
 - 🎮 Supports all firmware versions up to 14.02
 - 🚀 Automatic activation, instantly after patching
+  
+## 🚀 Get Started
+👉 Open in your browser: [is.gd/hamzag](https://is.gd/hamzag)
