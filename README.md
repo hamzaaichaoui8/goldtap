@@ -9,4 +9,4 @@
 - 🚀 Automatic activation, instantly after patching
   
 ## 🚀 Get Started
-👉 Open in your browser: [is.gd/hamzag](https://is.gd/hamzag)
+👉 Open in your  PS4 browser: [is.gd/hamzag](https://is.gd/hamzag)
