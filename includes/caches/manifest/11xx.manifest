@@ -1,13 +1,12 @@
 CACHE MANIFEST
-# v4.1
+# v4.2
 
 CACHE:
 ../../../index.html
 ../../../cache.html
-../../../includes/js/core.min.js
-../../../includes/js/iframe_cache.js
 ../../../includes/payloads/HEN/goldhen_v2.4b19.3.bin
 ../../../src/wobkot/main.js
+../../../src/wobkot/lapse.js
 ../../../src/wobkot/misc.js
 ../../../src/wobkot/thread.js
 ../../../src/wobkot/worker.js

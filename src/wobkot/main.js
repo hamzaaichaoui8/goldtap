@@ -3,7 +3,23 @@ const logger = {
 
   init() {
     this.console = document.getElementById('console');
-    this.consoleElement = document.getElementById("DebugConsole") || this.console; 
+    if (!this.console) {
+      try {
+        this.console = document.createElement('pre');
+        this.console.id = 'console';
+        (document.body || document.documentElement).appendChild(this.console);
+      } catch (e) {}
+    }
+    this.consoleElement = document.getElementById("DebugConsole") || this.console;
+    if (this.console) {
+      try {
+        this.console.setAttribute(
+          'style',
+          'position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;' +
+            'overflow:hidden;opacity:0;pointer-events:none;',
+        );
+      } catch (e) {}
+    }
   },
   info(msg) {
     this.log('[+]', `${msg}`);
@@ -21,6 +37,22 @@ const logger = {
     this.consoleElement.scrollTop = this.console.scrollHeight;
   },
 };
+
+function hostOk() {
+  var m = document.getElementById('msgs') || document.getElementById('msg');
+  if (m) m.innerHTML = 'GoldHEN v2.4b19.3 Loaded ...';
+}
+function hostFail() {
+  var m = document.getElementById('msgs') || document.getElementById('msg');
+  if (m) {
+    m.innerHTML = 'Failed to Load! Restart Your Console ...';
+    m.style.color = 'yellow';
+  }
+}
+function hostAlready() {
+  var m = document.getElementById('msgs') || document.getElementById('msg');
+  if (m) m.innerHTML = 'GoldHEN is Already Loaded ...';
+}
 
 window.onerror = function (message, source, line, column, error) {
   let msg = message;
@@ -71,23 +103,28 @@ async function load_file(src) {
 }
 
 async function main() {
-  await load_script('src/wobkot/misc.js');
+  try {
+    await load_script('src/wobkot/misc.js');
 
-  version.init();
+    version.init();
 
-  switch (version.console) {
-    case 4:
-      await load_script('src/wobkot/ps4/impl.js');
-      break;
-    default:
-      throw new Error(`Unsupported console ${version.console}`);
+    switch (version.console) {
+      case 4:
+        await load_script('src/wobkot/ps4/impl.js');
+        break;
+      default:
+        throw new Error(`Unsupported console ${version.console}`);
+    }
+
+    await load_script('src/wobkot/userland.js');
+    await userland_main();
+
+    await load_script('src/wobkot/kernel.js');
+    await kernel_main();
+  } catch (e) {
+    logger.error((e && e.message) || String(e));
+    hostFail();
   }
-
-  await load_script('src/wobkot/userland.js');
-  await userland_main();
-
-  await load_script('src/wobkot/kernel.js');
-  await kernel_main();
 }
 
 logger.init();

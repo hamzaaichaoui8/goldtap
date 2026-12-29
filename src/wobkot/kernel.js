@@ -476,26 +476,6 @@ function name2oid(name) {
   return mib;
 }
 
-function oidfmt(oid) {
-  if (oid.length === 0) {
-    throw new Error('Empty oid !!');
-  }
-
-  const oid2kind = new Uint32Array([0, 4, ...oid]); // sysctl.oidfmt
-  const out = new Uint32Array(2);
-
-  const out_len = mem.alloc(8);
-  arw.view(out_len).setUint32(0, out.byteLength, true);
-
-  logger.debug(oid2kind.hex());
-
-  if (fn.sysctl.invoke(oid2kind.buffer.data(), oid2kind.length, out.buffer.data(), out_len, 0, 0) === -1) {
-    throw new SyscallError('Unable to sysctl !!');
-  }
-
-  return { kind: out[0], fmt: String.fromCharCode(out[1]) };
-}
-
 function kview(addr) {
   if (kv === undefined) {
     throw new Error('Empty kv !!');
@@ -640,25 +620,43 @@ function jailbreak() {
 async function kernel_main() {
   logger.info('===KERNEL===');
 
-  await exploit();
+  try {
+    // Already jailbroken? (kernel still patched after prior success)
+    try {
+      const su = fn.setuid.invoke(0);
+      if (su === 0) {
+        logger.info('Already jailbroken -- skip exploit');
+        if (typeof hostAlready === 'function') hostAlready();
+        await load_payload();
+        if (typeof jailbreakSuccess == 'function') jailbreakSuccess();
+        return;
+      }
+    } catch (eProbe) {}
 
-  find_all_proc();
+    await exploit();
 
-  // Avoid reapplying if already done
-  if (fn.setuid.invoke(0) === -1) {
-    jailbreak();
+    find_all_proc();
 
-    notify('Jailbroken !!');
+    // Avoid reapplying if already done
+    if (fn.setuid.invoke(0) === -1) {
+      jailbreak();
 
-    await post_jailbreak();
-  }else {
-    await load_payload();
+      notify('Jailbroken !!');
+
+      await post_jailbreak();
+    } else {
+      await load_payload();
+    }
+
+    if (typeof hostOk === 'function') hostOk();
+    if (typeof jailbreakSuccess == 'function') jailbreakSuccess();
+
+    logger.info('===END===');
+  } catch (e) {
+    logger.error((e && e.message) || String(e));
+    if (typeof hostFail === 'function') hostFail();
+    throw e;
   }
-  if (typeof jailbreakSuccess == "function"){
-    jailbreakSuccess();
-  }
-
-  logger.info('===END===');
 }
 //#endregion
 //#region Structs

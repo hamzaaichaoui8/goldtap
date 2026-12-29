@@ -33,7 +33,7 @@
   // FRÉE LOAD (blackpool): H4.load(path) accepts the payload path from
   // sessionStorage.getItem("payload_path") and fetches it directly with NO
   // content allowlist -- any payload file (rel32-jump HEN, raw x86-64
-  // payload like nexHEN-ps4.bin, ELF, ...) is accepted as long as the fetch
+  // payload, ELF, ...) is accepted as long as the fetch
   // returned bytes. The measured 1404 profile allowlist above is still
   // enforced when H4.load("hen") / H4.load("goldhen") is called (but that
   // is not the path the blackpool stage takes).
@@ -91,7 +91,7 @@
     // ("hen" / "goldhen") or the path coming from sessionStorage
     // ("payload_path"). A path is fetched directly and loaded AS-IS: no
     // content allowlist is applied (any payload -- rel32-jump HEN, raw
-    // x86-64 payload like nexHEN-ps4.bin, ELF, ... -- is accepted). The
+    // x86-64 payload, ELF, ... -- is accepted). The
     // strict, measured 1404 profile allowlist is only kept for the legacy
     // kind alias calls.
     var aliasKind = null;
@@ -163,7 +163,7 @@
     } else {
       // FRÉE LOAD: any payload file named by payload_path is loaded as-is.
       // No content allowlist is enforced: every file (rel32-jump HEN, raw
-      // x86-64 payload such as nexHEN-ps4.bin, ELF, ...) is accepted as long
+      // x86-64 payload, ELF, ...) is accepted as long
       // as the fetch actually returned bytes. The gates are reported for
       // diagnosis only.
       g = {

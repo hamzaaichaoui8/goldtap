@@ -92,11 +92,6 @@ function findPs4FromBaseIP(ip) {
                             }
                         } catch (_) { }
 
-                        // Detect nexHEN response (HTTP 405/400 with text "Use POST / or POST /payload")
-                        if (!isFound && req.responseText && req.responseText.indexOf('POST /') !== -1) {
-                            isFound = true;
-                        }
-
                         if (isFound) {
                             found = true;
                             user.ip = checkIp;

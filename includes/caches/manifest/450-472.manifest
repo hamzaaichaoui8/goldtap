@@ -1,11 +1,9 @@
 CACHE MANIFEST
-# v4.1
+# v4.2
 
 CACHE:
 ../../../index.html
 ../../../cache.html
-../../../includes/js/core.min.js
-../../../includes/js/iframe_cache.js
 ../../../src/bpf-double-free/common.js
 ../../../src/bpf-double-free/kernelExploit_bpf_double_free.js
 ../../../src/bpf-double-free/main.js

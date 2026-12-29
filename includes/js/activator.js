@@ -8,12 +8,11 @@
    ES5 only for old WebKit compatibility. */
 
 (function () {
-    if (!document.body || document.body.className.indexOf('mode-act') === -1) return;
     window.lang = window.lang || {};
     window.NO_AUTO_RELOAD = true;
 
     var BLOCKS = 10;
-    var CACHE_FLAG = 'gt_cached_v44';
+    var CACHE_FLAG = 'gt_cached_v42';
 
     var el = {
         bar: document.getElementById('barBlocks'),
@@ -39,13 +38,6 @@
     /* Hands-free: retry on its own, never wait for a press. */
     var autoRetry = true;
     var retryDelay = storage.getNumber('autoJbTimer', 0);
-
-    /* ---- nexHEN (opt-in, offered only after a successful activation) ---- */
-
-    var NEX_PATH = './includes/payloads/HEN/nexHEN-ps4.bin';
-    var nexBusy = false;
-    var nexReady = false;   /* GoldHEN is up: a tap on the box loads nexHEN */
-    var closeTimer = null;  /* auto-close browser after GoldHEN unless user taps for nexHEN */
 
     /* ---- Zero-bloat ASCII block meter ---- */
 
@@ -253,7 +245,7 @@
         };
     }
 
-    /* ---- nexHEN: box flash + opt-in push after success ---- */
+    /* ---- Success flash ---- */
 
     function flashBox() {
         var body = document.body;
@@ -261,55 +253,6 @@
         window.setTimeout(function () {
             body.className = body.className.replace(/\s*gt-flash/g, '');
         }, 800);
-    }
-
-    function showNex() {
-        nexReady = true;
-        setPrompt(null, 'STATUS: ACTIVATION COMPLETE — TAP BOX FOR NEXHEN');
-    }
-
-    /* nexHEN goes straight into the kernel through the engine's own loader:
-       the exact path it uses for GoldHEN. No HTTP, no binloader. */
-    function runNex() {
-        if (nexBusy || !running) return;
-        if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
-        nexBusy = true;
-        nexReady = false;
-
-        if (typeof load_payload !== 'function') {
-            nexBusy = false;
-            nexReady = true;
-            setPrompt('NEXHEN_NEEDS_ENGINE', 'STATUS: RESTART THE CONSOLE, THEN OPEN THIS PAGE');
-            return;
-        }
-
-        setPrompt('SENDING_NEXHEN...', 'STATUS: LOADING NEXHEN INTO KERNEL');
-        try {
-            storage.session.set('payload_path', NEX_PATH);
-            /* Detached: nexHEN's main() never returns, a joined thread would freeze the page. */
-            var job = load_payload(true);
-            if (job && typeof job.then === 'function') {
-                job.then(function () { afterNex(true); }, function () { afterNex(false); });
-            } else {
-                window.setTimeout(function () { afterNex(true); }, 1500);
-            }
-        } catch (e) {
-            afterNex(false);
-        }
-    }
-
-    function afterNex(ok) {
-        nexBusy = false;
-        if (ok) {
-            try { sessionStorage.setItem('jbDone', '1'); } catch (e) {}
-            flashBox();
-        }
-        /* The label always names what the next tap does. */
-        nexReady = !ok;
-        allowManualReRun = ok;
-        setPrompt(ok ? 'NEXHEN_LOADED [OK]' : 'NEXHEN_FAILED', ok
-            ? 'STATUS: NEXHEN COMPLETE — TAP BOX TO RE-ACTIVATE'
-            : 'STATUS: KERNEL LOAD FAILED — TAP BOX TO RETRY');
     }
 
     /* ---- Flow ---- */
@@ -321,8 +264,6 @@
         allowManualReRun = false;
         stopCountdown();
         if (el.retry) el.retry.className = 'again hidden';
-        nexBusy = false;
-        nexReady = false;
         setState('run');
         stage(25, 'INIT_GOLDHEN...', 'STATUS: EXECUTING FAST BOOT');
         user.blockJailbreak = true;
@@ -352,20 +293,12 @@
 
         if (isReEntry) {
             allowManualReRun = true;
-            nexReady = false;
             setPrompt('ALREADY_ACTIVATED [OK]', 'STATUS: PREVIOUSLY ACTIVATED — TAP BOX TO RE-ACTIVATE');
         } else {
-            allowManualReRun = false;
+            allowManualReRun = true;
             if (el.retry) el.retry.className = 'again hidden';
             flashBox();
-            showNex();   /* sets nexReady + "TAP BOX FOR NEXHEN" */
-            if (closeTimer) clearTimeout(closeTimer);
-            closeTimer = window.setTimeout(function () {
-                closeTimer = null;
-                if (!nexBusy) {
-                    try { window.close(); } catch (e) {}
-                }
-            }, 2000);
+            setPrompt('ACTIVATION_COMPLETE [OK]', 'STATUS: ACTIVATION COMPLETE — TAP BOX TO RE-ACTIVATE');
         }
         if (el.retry) el.retry.className = 'again hidden';
     }
@@ -385,8 +318,6 @@
             el.retry.textContent = '[ RETRY ]';
             el.retry.className = 'again hidden';
         }
-        nexBusy = false;
-        nexReady = false;
         setState('ready');
         start();
     }
@@ -444,8 +375,7 @@
     if (el.gauge) {
         el.gauge.onclick = function () {
             if (state === 'done') {
-                if (nexReady) runNex();
-                else if (allowManualReRun) forceManualActivate();
+                if (allowManualReRun) forceManualActivate();
                 return;
             }
             if (state === 'ready') start();
