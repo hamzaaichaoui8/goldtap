@@ -33,11 +33,43 @@
 
     <iframe id="cacheFrame" src="about:blank" style="display:none"></iframe>
 
-    <script src="./includes/js/core.bundle.js"></script>
     <script>
         (function () {
             var BLOCKS = 10;
-            var CACHE_FLAG = 'gt_cached_v42';
+            var CACHE_FLAG = 'gt_cached_v43';
+
+            // Minimal inline counterparts of core.bundle.js helpers used here
+            // (avoids downloading 44KB before the cache sync can start).
+            var devMode = /[?&]test=1/.test(window.location.search) || /[?&]preview=1/.test(window.location.search);
+            var gtRoutes = [
+                { min: 4.50, max: 4.72, page: 'cache450-472.html' },
+                { min: 4.73, max: 5.07, page: 'cache473-507.html' },
+                { min: 6.00, max: 6.72, page: 'cache6xx.html' },
+                { min: 7.00, max: 7.55, page: 'cache7xx.html' },
+                { min: 8.00, max: 8.52, page: 'cache8xx.html' },
+                { min: 9.00, max: 9.60, page: 'cache9xx.html' },
+                { min: 10.00, max: 10.71, page: 'cache10xx.html' },
+                { min: 11.00, max: 11.52, page: 'cache11xx.html' },
+                { min: 12.00, max: 12.52, page: 'cache12xx.html' },
+                { min: 13.00, max: 13.00, page: 'cache1300.html' },
+                { min: 13.02, max: 13.52, page: 'cache1302-1352.html' },
+                { min: 14.00, max: 14.02, page: 'cache140x.html' },
+                { min: 14.04, max: 14.04, page: 'cache1404.html' },
+                { min: 14.05, max: 14.05, page: 'cache1405.html' }
+            ];
+            function gtFw() {
+                if (navigator.userAgent.indexOf('PlayStation 4') === -1) return null;
+                var m = navigator.userAgent.match(/PlayStation 4\/([0-9.]+)/);
+                return m ? m[1] : null;
+            }
+            function gtCachePage(fw) {
+                var n = parseFloat(fw);
+                var page = 'cachePayloads.html';
+                for (var i = 0; i < gtRoutes.length; i++) {
+                    if (n >= gtRoutes[i].min && n <= gtRoutes[i].max) { page = gtRoutes[i].page; break; }
+                }
+                return './includes/caches/' + page;
+            }
 
             var el = {
                 bar: document.getElementById('barBlocks'),
@@ -117,8 +149,8 @@
                 el.retry.className = 'again';
             }
 
-            var fwVersion = getPs4FwVersion();
-            if (!fwVersion && devMode) fwVersion = storage.getString('ps4Fw', '9.00');
+            var fwVersion = gtFw();
+            if (!fwVersion && devMode) fwVersion = '9.00';
             if (fwVersion) {
                 el.fw.textContent = 'FW ' + fwVersion;
             }
@@ -171,12 +203,8 @@
                 }
             } catch (e) {}
 
-            if (window.applicationCache) {
-                if (window.applicationCache.status !== 0) {
-                    goMainImmediate();
-                } else {
-                    frame.src = getCachePage(fwVersion);
-                }
+            if (window.applicationCache && fwVersion) {
+                frame.src = gtCachePage(fwVersion);
             } else {
                 goMainImmediate();
             }

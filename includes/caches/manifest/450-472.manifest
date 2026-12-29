@@ -1,9 +1,13 @@
 CACHE MANIFEST
-# v4.2
+# v4.3
 
 CACHE:
 ../../../index.html
 ../../../cache.html
+../../../includes/js/core.bundle.js
+../../../includes/js/activator.js
+../../../includes/js/jailbreak.js
+../../../includes/js/jailbreak-legacy.js
 ../../../src/bpf-double-free/common.js
 ../../../src/bpf-double-free/kernelExploit_bpf_double_free.js
 ../../../src/bpf-double-free/main.js

@@ -1,9 +1,13 @@
 CACHE MANIFEST
-# v4.2
+# v4.3
 
 CACHE:
 ../../../index.html
 ../../../cache.html
+../../../includes/js/core.bundle.js
+../../../includes/js/activator.js
+../../../includes/js/jailbreak.js
+../../../includes/js/jailbreak-legacy.js
 ../../../includes/payloads/HEN/goldhen_v2.4b19.3.bin
 
 NETWORK:
