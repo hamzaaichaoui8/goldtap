@@ -1,58 +1,189 @@
 <!DOCTYPE html>
-<html manifest="manifest/473-507.manifest">
-<head><meta charset="UTF-8"></head>
-<body>
+<html lang="en" dir="ltr" manifest="manifest/473-507.manifest">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+    <title>GoldTap - Offline Cache</title>
+    <meta name="theme-color" content="#000000">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Crect x='3' y='3' width='26' height='26' fill='none' stroke='%2300e5ff' stroke-width='2'/%3E%3Crect x='9' y='11' width='14' height='10' fill='%2300e5ff'/%3E%3C/svg%3E">
+    <style>*{box-sizing:border-box;-webkit-tap-highlight-color:rgba(0,0,0,0)}html,body{height:100%;margin:0;padding:0;background-color:#000000;color:#f1fa8c;font-family:Consolas,"Liberation Mono","Courier New",monospace;-webkit-font-smoothing:antialiased;overflow:hidden}.hidden{display:none !important}.screen{display:table;width:100%;height:100%}.screen-in{display:table-cell;vertical-align:middle;text-align:center;padding:16px}.term{display:block;width:100%;max-width:430px;margin:0 auto;padding:22px 24px;background-color:#000000;border:1px solid #f1fa8c;text-align:left;direction:ltr;cursor:pointer;outline:none}.term:focus{outline:2px solid #ffffff;outline-offset:3px}.term-head{display:table;width:100%;font-size:13px;color:#8b949e;margin-bottom:14px}.term-tag{display:table-cell;text-align:left}.term-fw{display:table-cell;text-align:right;color:#6e7681}.term-cmd{font-size:18px;font-weight:700;line-height:1.35;margin-bottom:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.term-bar{font-size:19px;letter-spacing:2px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}.term-bar-pct{letter-spacing:0;margin-left:6px}.term-sub{margin-top:14px;padding-top:12px;border-top:1px solid #161b22;font-size:12px;letter-spacing:0.5px;color:#8b949e;text-align:left;min-height:28px}.again{display:inline-block;margin:18px auto 0;padding:10px 22px;min-height:44px;min-width:160px;background-color:#000000;border:1px solid #ff5555;color:#ff5555;font-family:inherit;font-size:13px;font-weight:700;line-height:22px;letter-spacing:1px;text-align:center;cursor:pointer;-webkit-user-select:none;user-select:none}.again:hover,.again:focus{background-color:#1a0505;outline:none}body.state-done .again{border-color:#2ea043;color:#50fa7b}body.state-done .again:hover,body.state-done .again:focus{background-color:#051a0a}@keyframes gt-flash{0%,100%{border-color:#50fa7b;box-shadow:none}50%{border-color:#ffffff;box-shadow:0 0 0 4px rgba(241,250,140,0.4)}}body.gt-flash .term{animation:gt-flash 0.16s steps(1,end) 4}@media (prefers-reduced-motion:reduce){body.gt-flash .term{animation:none}}body.mode-cache{color:#00e5ff}body.mode-cache .term{border-color:#1f2937;cursor:default}body.mode-cache.state-run .term{border-color:#00e5ff}body.state-done{color:#50fa7b}body.state-done .term{border-color:#50fa7b}body.state-done .term-sub{color:#50fa7b}body.state-error{color:#ff5555}body.state-error .term{border-color:#ff5555}body.state-error .term-sub{color:#fca5a5}@media (min-width:1500px){.term{max-width:560px;padding:30px 34px;border-width:2px}.term-head{font-size:15px;margin-bottom:18px}.term-cmd{font-size:23px;margin-bottom:18px}.term-bar{font-size:24px;letter-spacing:3px}.term-sub{font-size:15px;margin-top:18px;padding-top:15px}.again{font-size:16px;padding:12px 28px}}@media (max-width:470px){.term{padding:16px}.term-head{font-size:11px}.term-cmd{font-size:15px}.term-bar{font-size:15px;letter-spacing:1px}.term-sub{font-size:11px}}</style>
+</head>
+
+<body class="mode-cache state-run">
+    <div class="screen">
+        <div class="screen-in">
+
+            <div class="term" aria-label="Offline Cache Sync">
+                <div class="term-head">
+                    <span class="term-tag">[GOLDTAP // APPCACHE]</span>
+                    <span class="term-fw" id="fwMeta"></span>
+                </div>
+                <div class="term-cmd" id="cmd">&gt; SYNCING_CACHE...</div>
+                <div class="term-bar">
+                    <span id="barBlocks">□□□□□□□□□□</span><span class="term-bar-pct" id="pct">0%</span>
+                </div>
+                <div class="term-sub" id="label" aria-live="polite">STATUS: PREPARING OFFLINE BUNDLE</div>
+            </div>
+
+            <div class="again hidden" id="retry" role="button" tabindex="0">[ RETRY ]</div>
+
+        </div>
+    </div>
+
     <script>
-// iframe_cache.js
-// Runs inside each cacheXXX.html iframe. Relays AppCache events to parent cache.html via postMessage.
-(function () {
-    var appCache = window.applicationCache;
-    if (!appCache) {
-        window.parent.postMessage({ type: 'CACHE_ERROR', reason: 'applicationCache not supported' }, '*');
-        return;
-    }
+        (function () {
+            var BLOCKS = 10;
+            var CACHE_FLAG = 'gt_cached_v44';
+            var devMode = /[?&]test=1/.test(window.location.search) || /[?&]preview=1/.test(window.location.search);
 
-    appCache.addEventListener('checking', function () {
-        window.parent.postMessage({ type: 'CACHE_CHECKING' }, '*');
-    }, false);
+            var el = {
+                bar: document.getElementById('barBlocks'),
+                pct: document.getElementById('pct'),
+                cmd: document.getElementById('cmd'),
+                label: document.getElementById('label'),
+                retry: document.getElementById('retry'),
+                fw: document.getElementById('fwMeta')
+            };
 
-    appCache.addEventListener('downloading', function () {
-        window.parent.postMessage({ type: 'CACHE_DOWNLOADING' }, '*');
-    }, false);
+            var shown = 0;
+            var target = 0;
+            var lastPainted = -1;
+            var finished = false;
 
-    appCache.addEventListener('progress', function (e) {
-        var percent = e.lengthComputable ? Math.round((e.loaded / e.total) * 100) : -1;
-        window.parent.postMessage({ type: 'CACHE_PROGRESS', percent: percent, loaded: e.loaded, total: e.total }, '*');
-    }, false);
+            function markCacheReady() {
+                try {
+                    localStorage.setItem(CACHE_FLAG, '1');
+                    sessionStorage.setItem(CACHE_FLAG, '1');
+                } catch (e) {}
+            }
 
-    // Initial cache creation completed
-    appCache.addEventListener('cached', function () {
-        window.parent.postMessage({ type: 'CACHE_COMPLETE' }, '*');
-    }, false);
+            function makeBar(pct) {
+                var filled = Math.round((pct / 100) * BLOCKS);
+                if (filled < 0) filled = 0;
+                if (filled > BLOCKS) filled = BLOCKS;
+                var out = '';
+                for (var i = 0; i < BLOCKS; i++) {
+                    out += i < filled ? '\u25A0' : '\u25A1';
+                }
+                return '[' + out + ']';
+            }
 
-    // Server manifest hasn't changed (Cache is up to date)
-    appCache.addEventListener('noupdate', function () {
-        window.parent.postMessage({ type: 'CACHE_UP_TO_DATE' }, '*');
-    }, false);
+            function paint(force) {
+                var val = Math.round(shown);
+                if (!force && val === lastPainted) return;
+                lastPainted = val;
+                el.pct.textContent = String(val) + '%';
+                el.bar.textContent = makeBar(val);
+            }
 
-    // Updated files downloaded, swap cache so new assets are active immediately
-    appCache.addEventListener('updateready', function () {
-        try { 
-            appCache.swapCache(); 
-        } catch (e) {}
-        window.parent.postMessage({ type: 'CACHE_UPDATED' }, '*');
-    }, false);
+            function stage(percent, cmdText, subText) {
+                if (percent > target) target = percent;
+                shown = target;
+                paint(false);
+                if (cmdText) el.cmd.textContent = '> ' + cmdText;
+                if (subText) el.label.textContent = subText;
+            }
 
-    appCache.addEventListener('error', function () {
-        var status = appCache.status;
-        var statusNames = ['UNCACHED', 'IDLE', 'CHECKING', 'DOWNLOADING', 'UPDATEREADY', 'OBSOLETE'];
-        var statusName = statusNames[status] || ('status=' + status);
-        window.parent.postMessage({
-            type: 'CACHE_ERROR',
-            reason: 'AppCache error event fired. Status was: ' + statusName
-        }, '*');
-    }, false);
-})();
-</script>
+            paint(true);
+
+            function goMainImmediate() {
+                markCacheReady();
+                var targetUrl = devMode ? '../../index.html?test=1&ready=1' : '../../index.html?ready=1';
+                window.location.replace(targetUrl);
+            }
+
+            function done(cmdText, subText) {
+                if (finished) return;
+                finished = true;
+                shown = 100;
+                target = 100;
+                paint(true);
+                document.body.className = 'mode-cache state-done';
+                el.cmd.textContent = '> ' + cmdText;
+                el.label.textContent = subText;
+                goMainImmediate();
+            }
+
+            function fail() {
+                if (finished) return;
+                finished = true;
+                document.body.className = 'mode-cache state-error';
+                el.cmd.textContent = '> ERR_CACHE_FAIL';
+                el.label.textContent = 'STATUS: OFFLINE CACHE SYNC FAILED';
+                el.retry.className = 'again';
+            }
+
+            if (navigator.userAgent.indexOf('PlayStation 4') !== -1) {
+                var fwMatch = navigator.userAgent.match(/PlayStation 4\/([0-9.]+)/);
+                if (fwMatch) el.fw.textContent = 'FW ' + fwMatch[1];
+            } else if (devMode) {
+                el.fw.textContent = 'FW 9.00';
+            }
+
+            el.retry.onclick = function () { window.location.reload(); };
+
+            var preview = devMode && /[?&]preview=1/.test(window.location.search);
+            if (preview) return;
+
+            try {
+                if (localStorage.getItem(CACHE_FLAG) === '1' || sessionStorage.getItem(CACHE_FLAG) === '1') {
+                    goMainImmediate();
+                    return;
+                }
+            } catch (e) {}
+
+            var appCache = window.applicationCache;
+            if (!appCache) {
+                goMainImmediate();
+                return;
+            }
+
+            appCache.addEventListener('checking', function () {
+                stage(10, 'CHECKING_MANIFEST...', 'STATUS: VERIFYING MANIFEST');
+            }, false);
+
+            appCache.addEventListener('downloading', function () {
+                stage(18, 'SYNCING_FILES...', 'STATUS: DOWNLOADING OFFLINE BUNDLE');
+            }, false);
+
+            appCache.addEventListener('progress', function (e) {
+                var percent = (e.lengthComputable && e.total) ? Math.round((e.loaded / e.total) * 100) : -1;
+                if (percent >= 0) stage(Math.max(18, Math.min(99, percent)), 'SYNCING_FILES...', 'STATUS: DOWNLOADING OFFLINE BUNDLE');
+                else stage(50, 'SYNCING_FILES...', 'STATUS: DOWNLOADING OFFLINE BUNDLE');
+            }, false);
+
+            appCache.addEventListener('cached', function () {
+                done('CACHE_READY [OK]', 'STATUS: CACHE COMPLETE');
+            }, false);
+
+            appCache.addEventListener('noupdate', function () {
+                done('CACHE_READY [OK]', 'STATUS: UP TO DATE');
+            }, false);
+
+            appCache.addEventListener('updateready', function () {
+                try { appCache.swapCache(); } catch (e) {}
+                done('CACHE_UPDATED [OK]', 'STATUS: CACHE UPDATED');
+            }, false);
+
+            appCache.addEventListener('error', function () {
+                if (finished) return;
+                try {
+                    if (localStorage.getItem(CACHE_FLAG) === '1') {
+                        goMainImmediate();
+                        return;
+                    }
+                } catch (e) {}
+                fail();
+            }, false);
+
+            // If the update check already finished before listeners attached, status is IDLE.
+            setTimeout(function () {
+                if (finished) return;
+                if (appCache.status === 1) done('CACHE_READY [OK]', 'STATUS: UP TO DATE');
+            }, 2500);
+        })();
+    </script>
 </body>
+
 </html>

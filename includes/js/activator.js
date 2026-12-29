@@ -12,7 +12,7 @@
     window.NO_AUTO_RELOAD = true;
 
     var BLOCKS = 10;
-    var CACHE_FLAG = 'gt_cached_v42';
+    var CACHE_FLAG = 'gt_cached_v44';
 
     var el = {
         bar: document.getElementById('barBlocks'),
@@ -105,13 +105,8 @@
     }
 
     if (isPS4 && !devMode && !isCachedFlag) {
-        var cache = window.applicationCache;
-        if (!cache || cache.status === 0) {
-            window.location.replace('./cache.html');
-            return;
-        } else {
-            try { localStorage.setItem(CACHE_FLAG, '1'); } catch (e) {}
-        }
+        window.location.replace(getCachePage(getPs4FwVersion()));
+        return;
     }
 
     /* ---- Firmware + chain ---- */

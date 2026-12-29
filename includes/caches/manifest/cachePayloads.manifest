@@ -1,9 +1,8 @@
 CACHE MANIFEST
-# v4.3
+# v4.4
 
 CACHE:
 ../../../index.html
-../../../cache.html
 ../../../includes/js/core.bundle.js
 ../../../includes/js/activator.js
 ../../../includes/js/jailbreak.js
