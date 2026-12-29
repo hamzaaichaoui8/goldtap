@@ -1,24 +1,12 @@
 CACHE MANIFEST
-# v3.16
+# v4.1
 
 CACHE:
 ../../../index.html
 ../../../cache.html
-../../../includes/css/activator.css
-../../../includes/js/storage.js
-../../../includes/js/testMode.js
-../../../includes/js/firmware.js
-../../../includes/js/utilities.js
-../../../includes/js/HENs.js
-../../../includes/js/deliverPayload.js
-../../../includes/js/initial.js
-../../../includes/js/jailbreak.js
-../../../includes/js/activator.js
+../../../includes/js/core.min.js
 ../../../includes/js/iframe_cache.js
-../../../includes/js/jailbreak-legacy.js
-../../../includes/payloads/HEN/goldhen_v2.4b18.14.bin
-../../../includes/payloads/HEN/nexHEN-ps4.bin
-../../../includes/payloads/Bins/elfldr.bin
+../../../includes/payloads/HEN/goldhen_v2.4b19.3.bin
 ../../../src/bpf-double-free/common.js
 ../../../src/bpf-double-free/kernelExploit_bpf_double_free.js
 ../../../src/bpf-double-free/main.js

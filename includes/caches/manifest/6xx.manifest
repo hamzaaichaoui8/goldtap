@@ -1,0 +1,22 @@
+CACHE MANIFEST
+# v4.1
+
+CACHE:
+../../../index.html
+../../../cache.html
+../../../includes/js/core.min.js
+../../../includes/js/iframe_cache.js
+../../../includes/payloads/HEN/goldhen_v2.4b19.3.bin
+../../../src/cssfontface-afterglow-6xx/main.js
+../../../src/cssfontface-afterglow-6xx/misc.js
+../../../src/cssfontface-afterglow-6xx/kernel.js
+../../../src/cssfontface-afterglow-6xx/ps4/afterglow.js
+../../../src/cssfontface-afterglow-6xx/ps4/constants.js
+../../../src/cssfontface-afterglow-6xx/ps4/userland.js
+../../../src/kpatches/600.bin
+../../../src/kpatches/620.bin
+../../../src/kpatches/650.bin
+../../../src/kpatches/670.bin
+
+NETWORK:
+*

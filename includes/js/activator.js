@@ -8,11 +8,12 @@
    ES5 only for old WebKit compatibility. */
 
 (function () {
+    if (!document.body || document.body.className.indexOf('mode-act') === -1) return;
     window.lang = window.lang || {};
     window.NO_AUTO_RELOAD = true;
 
     var BLOCKS = 10;
-    var CACHE_FLAG = 'gt_cached_v42';
+    var CACHE_FLAG = 'gt_cached_v44';
 
     var el = {
         bar: document.getElementById('barBlocks'),
@@ -44,6 +45,7 @@
     var NEX_PATH = './includes/payloads/HEN/nexHEN-ps4.bin';
     var nexBusy = false;
     var nexReady = false;   /* GoldHEN is up: a tap on the box loads nexHEN */
+    var closeTimer = null;  /* auto-close browser after GoldHEN unless user taps for nexHEN */
 
     /* ---- Zero-bloat ASCII block meter ---- */
 
@@ -270,6 +272,7 @@
        the exact path it uses for GoldHEN. No HTTP, no binloader. */
     function runNex() {
         if (nexBusy || !running) return;
+        if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
         nexBusy = true;
         nexReady = false;
 
@@ -356,6 +359,13 @@
             if (el.retry) el.retry.className = 'again hidden';
             flashBox();
             showNex();   /* sets nexReady + "TAP BOX FOR NEXHEN" */
+            if (closeTimer) clearTimeout(closeTimer);
+            closeTimer = window.setTimeout(function () {
+                closeTimer = null;
+                if (!nexBusy) {
+                    try { window.close(); } catch (e) {}
+                }
+            }, 2000);
         }
         if (el.retry) el.retry.className = 'again hidden';
     }

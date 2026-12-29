@@ -1,0 +1,23 @@
+CACHE MANIFEST
+# v4.1
+
+CACHE:
+../../../index.html
+../../../cache.html
+../../../includes/js/core.min.js
+../../../includes/js/iframe_cache.js
+../../../includes/payloads/HEN/goldhen_v2.4b19.3.bin
+../../../src/slopkit-blackpool/main.js
+../../../src/slopkit-blackpool/js/chain_afunix.js
+../../../src/slopkit-blackpool/js/core.js
+../../../src/slopkit-blackpool/js/int64.js
+../../../src/slopkit-blackpool/js/jb.js
+../../../src/slopkit-blackpool/js/mem.js
+../../../src/slopkit-blackpool/js/ps4_offsets.js
+../../../src/slopkit-blackpool/js/rpc_worker.js
+../../../src/slopkit-blackpool/js/stages/01_fire_bh.js
+../../../src/slopkit-blackpool/js/stages/02_hen_def.js
+../../../src/kpatches/1404.bin
+
+NETWORK:
+*
